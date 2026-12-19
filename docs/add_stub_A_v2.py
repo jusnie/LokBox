@@ -91,7 +91,10 @@ for i in range(string_ids_size):
 types_stridx = [u32(type_ids_off + i * 4) for i in range(type_ids_size)]
 type_name = [strings[s] for s in types_stridx]
 
-VICTIM_DESC = "Lcom/pairip/licensecheck/LicenseClient$2;"
+# Victim = Ls/h/e/l/l/C; (type 153, string 299): A_DESC sorts into exactly
+# its slots, so smap/tmap are the identity and proto_ids/method_ids order
+# is preserved (a non-identity victim type remap breaks proto sorting).
+VICTIM_DESC = "Ls/h/e/l/l/C;"
 A_DESC = "Ls/h/e/l/l/A;"
 assert VICTIM_DESC in strings and A_DESC not in strings
 victim_sidx = strings.index(VICTIM_DESC)
@@ -154,6 +157,9 @@ order = sorted(range(type_ids_size), key=lambda ti: new_type_stridx[ti])
 tmap = {old: new for new, old in enumerate(order)}
 A_tidx = tmap[victim_tidx]
 print(f"A type {victim_tidx} -> {A_tidx}")
+# Identity-map safety: only valid for the type-153 victim (see VICTIM_DESC).
+assert A_tidx == victim_tidx, "victim type must map to itself"
+assert all(smap[i] == i for i in range(len(strings))), "smap must be identity"
 
 # ---------- write A string_data into victim slot (tiled) + rewrite string_ids ----------
 # ART both walks STRING_DATA sequentially AND requires every string_id
@@ -166,18 +172,23 @@ blob = enc_uleb(len(A_DESC)) + A_DESC.encode() + b"\x00"
 next_off = min(o for o in str_off if o > v_off)
 slot_len = next_off - v_off
 rem = slot_len - len(blob)
-assert rem >= 3, rem
-dummy_len = rem - 2  # 1B uleb + chars + NUL
-assert dummy_len < 128
-dummy = enc_uleb(dummy_len) + b"A" * dummy_len + b"\x00"
+if rem == 0:
+    dummy = b""
+elif rem >= 3:
+    dummy_len = rem - 2  # 1B uleb + chars + NUL
+    assert dummy_len < 128
+    dummy = enc_uleb(dummy_len) + b"A" * dummy_len + b"\x00"
+else:
+    raise AssertionError(f"string slot remainder {rem} cannot tile")
 assert len(blob) + len(dummy) == slot_len
 d[v_off:v_off + slot_len] = blob + dummy
-nm = u32(map_off)
-for k in range(nm):
-    p = map_off + 4 + k * 12
-    if u32(p) == 0x2002:
-        w32(p + 4, u32(p + 4) + 1)
-        break
+if dummy:
+    nm = u32(map_off)
+    for k in range(nm):
+        p = map_off + 4 + k * 12
+        if u32(p) == 0x2002:
+            w32(p + 4, u32(p + 4) + 1)
+            break
 new_str_off = [0] * len(strings)
 for i in range(len(strings)):
     new_str_off[smap[i]] = v_off if i == victim_sidx else str_off[i]
@@ -253,8 +264,8 @@ ctor_mid = find_method(super_desc, proto_void)
 if ctor_mid is None:
     super_desc = "Ljava/lang/Object;"
     ctor_mid = find_method(super_desc, proto_void)
-    # superclass of A must become Object then; remember to patch classdef
-    w32(vbase + 8, new_type_of(super_desc))
+# A's superclass must be the class whose <init> the crafted code invokes.
+w32(vbase + 8, new_type_of(super_desc))
 assert ctor_mid is not None
 print(f"A superclass {super_desc}, super <init>()V method_id {ctor_mid}, proto46 {proto46}")
 # victim <init> method_id -> retarget proto to ()V
@@ -265,13 +276,11 @@ for i in range(method_ids_size):
         victim_init_mid = i; break
 assert victim_init_mid is not None
 w16(method_ids_off + victim_init_mid * 8 + 2, proto_void)
-# $2.verifyLicense method_id -> A.al (discover by class+name, post-remap)
-AL_MID = None
-for i in range(method_ids_size):
-    base = method_ids_off + i * 8
-    if u16(base) == A_tidx and u32(base + 4) == new_str_of("verifyLicense"):
-        AL_MID = i; break
-assert AL_MID is not None
+# victim's non-<init> method -> A.al (method_ids positions never move,
+# only fields are edited, so pre-remap v_methods indices stay valid)
+_al_candidates = [m for m, a, c in v_methods if m != _old_victim_init_mid]
+assert len(v_methods) == 2 and len(_al_candidates) == 1, v_methods
+AL_MID = _al_candidates[0]
 base = method_ids_off + AL_MID * 8
 w32(base + 4, new_str_of("al"))
 w16(base + 2, proto46)
