@@ -112,3 +112,19 @@ in the test doc) — domains exist (`gw.vectorlokev.com`,
 `ali-cdn.vue1point.com`, …) but API paths are encrypted in the packed
 code and this sandbox has no device/account/network egress to them.
 720p remains the confirmed tier in this build.
+
+## Distributor watermark/badge — Yasuda (2026-12-19)
+
+A distributor watermark/badge now identifies who distributes LokBox on
+the subscription user profile: the VIP badge
+(`res/drawable-nodpi-v4/legacy_vip_badge.png`, `0x7f0802b7`) was redrawn
+to read **"VIP / YASUDA"**, and the Mine-profile VIP diamond icons
+(`legacy_mine_standard_vip.png` `0x7f08028a`,
+`legacy_mine_basic_vip.png` `0x7f080288`) carry a diagonal **YASUDA**
+watermark — same filenames/dimensions/IDs as before, so existing packed
+UI usages display it on repack with no code change. Machine-readable
+switch: `assets/branding_config.json`
+(`watermark.enabled: true`, `display_on_subscription_profile: true`,
+distributor Yasuda per `Yasuda.txt`). Details, hashes and the source
+snippet to guarantee placement in rebuilt apps:
+[`docs/distributor-watermark-badge.md`](docs/distributor-watermark-badge.md).
