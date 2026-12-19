@@ -1,0 +1,31 @@
+{
+  "distributor": {
+    "name": "Yasuda",
+    "project": "LokBox",
+    "package": "com.vector.lokbox",
+    "notice_file": "Yasuda.txt"
+  },
+  "watermark": {
+    "enabled": true,
+    "display_on_subscription_profile": true,
+    "badge_on_subscription_user_profile": true,
+    "watermark_text": "YASUDA",
+    "badge_text": "VIP / YASUDA",
+    "badge_drawable": "drawable/legacy_vip_badge",
+    "badge_drawable_resource_id": "0x7f0802b7",
+    "badge_drawable_file": "res/drawable-nodpi-v4/legacy_vip_badge.png",
+    "profile_vip_icon_drawables": [
+      "drawable/legacy_mine_standard_vip",
+      "drawable/legacy_mine_basic_vip"
+    ],
+    "profile_vip_icon_resource_ids": {
+      "drawable/legacy_mine_standard_vip": "0x7f08028a",
+      "drawable/legacy_mine_basic_vip": "0x7f080288"
+    },
+    "profile_vip_icon_files": [
+      "res/drawable-xxxhdpi-v4/legacy_mine_standard_vip.png",
+      "res/drawable-xxxhdpi-v4/legacy_mine_basic_vip.png"
+    ]
+  },
+  "note": "Users can see who distributes LokBox: the VIP badge now reads VIP / YASUDA and the Mine-profile VIP diamond icons (standard + basic subscription) carry a YASUDA watermark. The modified PNGs keep their original filenames, pixel dimensions and resource IDs, so the existing packed UI that displays those drawables (Mine/VIP subscription profile areas) shows the distributor badge/watermark when this folder is repacked/re-signed — no code/layout/resource-table change was needed for existing usages. This config asset itself is not read by the current packed binary (it was added after that build); to guarantee placement in the subscription profile header in rebuilt apps, render R.drawable.legacy_vip_badge next to the subscription status as shown in docs/distributor-watermark-badge.md. Distributor identity source: Yasuda.txt (Official Owner: Yasuda, (c) 2026 Yasuda)."
+}
