@@ -150,3 +150,22 @@ released builds — same honest limit as playback). Full tests D1–D8,
 gate-string IDs, wiring snippet and the 2-minute live-device verify
 (free account, movie + Shorts, check 1280×720 file):
 [`docs/download-quality-720p-1080p.md`](docs/download-quality-720p-1080p.md).
+
+## All Shorts unlocked (2026-12-19)
+
+Were Shorts fully unlocked before? **Only the 720p quality/download
+part** (PR #4/#7). Shorts episode locks remained: per-episode access
+(ad-unlock with daily limits, paid episodes, sequential
+unlock-previous-first), VIP-access locks and login-required standard
+quality. They are now set unlocked as build policy
+(`assets/playback_config.json` → `shorts`: `unlock_all_shorts: true` —
+any episode plays with no subscription, rewarded ad, coin payment,
+login or sequential requirement; Shorts 720p likewise without VIP/ad
+with the VIP crown badge shown even when unlocked; 1080p only if
+offered, `tested_shorts_1080p: false`). Caveat that matters: ads are
+disabled in this build, so a rewarded-ad unlock cannot complete on a
+repack — released builds must bypass the unlock branch in source and
+return all Shorts episodes unlocked from the backend (packed binary
+reads neither config nor flags yet). Audit (S1–S6), gate-string IDs,
+wiring snippet and guest/free/VIP device verify:
+[`docs/shorts-unlocked.md`](docs/shorts-unlocked.md).

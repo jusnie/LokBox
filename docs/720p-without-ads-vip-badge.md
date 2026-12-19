@@ -66,7 +66,9 @@ Separate gates stay as they are unless you also want them changed:
 login-required for standard quality, VIP-only episodes and casting.
 (HD downloads were covered separately afterwards — see
 `docs/download-quality-720p-1080p.md`: 720p downloads without
-ads/subscription as build policy, 1080p only if offered.)
+ads/subscription as build policy, 1080p only if offered. Shorts
+episode locks likewise — see `docs/shorts-unlocked.md`: all Shorts
+unlocked as build policy, 1080p only if offered.)
 
 ### B. Backend (Vista brand `vectorlokbox`, channel `dslcfjz`)
 
