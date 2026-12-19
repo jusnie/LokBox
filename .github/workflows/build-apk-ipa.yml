@@ -104,16 +104,25 @@ jobs:
       - name: Build unsigned .app with Xcode
         working-directory: ios-shell
         run: |
+          set -o pipefail
           echo "=== ios tree ==="; find ios/App -maxdepth 2 | head -n 60
+          if [ -d ios/App/App.xcworkspace ]; then
+            XBF="-workspace ios/App/App.xcworkspace"
+          else
+            XBF="-project ios/App/App.xcodeproj"
+          fi
+          echo "Using xcodebuild target: $XBF"
           echo "=== xcodebuild -list ==="
-          xcodebuild -list -project ios/App/App.xcodeproj 2>&1 | tee /tmp/xclist.log \
-            || echo "::error title=xcodebuild -list failed::$(tail -c 700 /tmp/xclist.log | tr '\n' ' ')"
-          echo "=== resolve Swift packages ==="
-          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App 2>&1 | tail -n 20 \
-            || echo "::warning title=Package resolve reported problems::see build step outcome"
+          xcodebuild $XBF -list 2>&1 | tee /tmp/xclist.log \
+            || echo "::error title=xcodebuild -list failed::$(tail -c 700 /tmp/xclist.log | paste -sd' ' -)"
+          echo "=== resolve Swift packages (same DerivedData as build) ==="
+          if ! xcodebuild $XBF -scheme App -derivedDataPath build -resolvePackageDependencies 2>&1 | tee /tmp/spmresolve.log; then
+            echo "::error title=SwiftPM resolve failed::$(grep -E 'error:' /tmp/spmresolve.log | head -n 3 | paste -sd' ' - | cut -c1-600)"
+            exit 1
+          fi
           echo "=== build (unsigned) ==="
           set +e
-          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+          xcodebuild $XBF -scheme App \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
@@ -128,7 +137,6 @@ jobs:
             exit "$BUILD_EXIT"
           fi
           ls -la build/Build/Products/Release-iphoneos/
-
       - name: Package unsigned IPA
         working-directory: ios-shell
         run: |
