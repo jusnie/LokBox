@@ -13,6 +13,15 @@ project and/or the backend channel settings (details below). Nothing in
 this repo was flipped, because any flag added here would never be read by
 the packed app — it would be a placebo.
 
+> **Correction (1080p test, 2026-12-19):** an exhaustive all-locale retest
+> (`docs/1080p-test-result.md`) found one locale this investigation missed:
+> `zh-rTW` versions of the §1 HD strings say **1080P**, while the default
+> and every other translated locale (including `zh-rCN`) say 720P. That
+> does not change the conclusion above — it is dialog text in a single
+> (likely stale) translation, with no 1080p tier/label resource and no
+> client toggle — but "no 1080p text client-side" should read "no 1080p
+> text except `zh-rTW`". 1080p remains **tested: not confirmed**.
+
 This document records the evidence in this exact build (`com.vector.lokbox`,
 v1.3.0, Vista brand `vectorlokbox`, channel `dslcfjz`, `api:154`,
 `CHIGOO_SEMANTIC` — see manifest meta-data / `assets/vista-build-source.json`).

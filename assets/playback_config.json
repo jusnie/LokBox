@@ -3,6 +3,11 @@
   "allow_720p_without_subscription": true,
   "require_vip_for_720p": false,
   "require_ad_for_720p": false,
+  "allow_1080p_without_ads_if_offered": true,
+  "allow_1080p_without_subscription_if_offered": true,
+  "require_vip_for_1080p": false,
+  "require_ad_for_1080p": false,
+  "tested_1080p": false,
   "ads_enabled": false,
   "quality": {
     "hd_720p": {
@@ -11,6 +16,16 @@
       "require_vip": false,
       "require_ad_reward": false,
       "tier": "720p"
+    },
+    "hd_1080p": {
+      "allowed_without_subscription_if_offered": true,
+      "allowed_without_ads_if_offered": true,
+      "require_vip": false,
+      "require_ad_reward": false,
+      "tested": false,
+      "available_in_this_build_client": false,
+      "requires_server_rendition": true,
+      "note": "Tested 2026-12-19 (docs/1080p-test-result.md): no 1080p tier/label in client resources for default/en and 11 other translated locales (they say 720p); only zh-rTW strings say 1080p (likely stale). Packed binary does not read this config yet and live server rendition is untested. 720p above is the confirmed tier — do not promise 1080p until a live free-account test shows a 1080p rendition from the server."
     }
   },
   "vip_badge": {
