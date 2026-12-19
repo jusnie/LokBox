@@ -164,7 +164,7 @@ jobs:
           ls -l /dev/kvm
 
       - name: Install and launch APK on emulator, capture logcat
-        uses: reactivecircus/android-emulator-runner@v1
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
