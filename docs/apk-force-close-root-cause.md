@@ -523,3 +523,15 @@ unchanged; androguard parses output with A present and C intact
 (`i(I)V` native). 53,112 B sha256 `9fe3ee59…a8f903`.
 Emulator verdict pending — same discriminating test as Update 15.
 verdict pending.
+
+## Update 2026-12-19 (17): field_id class_idx tmap fix (v3 r3)
+
+Run 50505545254 (v3 r2): dex2oat `Invalid class_data_item`. Local
+audit found the cause: the structural remap rewrote field_ids’
+type_idx and name_idx but NOT class_idx (a type index) — after tmap
+renumbering, every field pointed at the wrong class. Fix: remap
+class_idx via tmap alongside. Audit now clean: 0 class_data
+anomalies (pristine baseline also 0), proto/method order 0
+violations, walks exact, A present + C intact. 53,112 B sha256
+`30b0a4b1…c97fb8f747`. Emulator verdict pending — first run that
+both passes verification and keeps C.i.
