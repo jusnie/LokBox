@@ -128,3 +128,25 @@ switch: `assets/branding_config.json`
 distributor Yasuda per `Yasuda.txt`). Details, hashes and the source
 snippet to guarantee placement in rebuilt apps:
 [`docs/distributor-watermark-badge.md`](docs/distributor-watermark-badge.md).
+
+## Downloads up to 720p (1080p if offered) — movies + Shorts (2026-12-19)
+
+Downloads may now go **up to 720p without ads/subscription** for both
+movies and Shorts (`assets/playback_config.json` → `downloads`:
+`allow_download_720p_without_ads/subscription: true`,
+`require_vip_for_download_720p: false`,
+`require_ad_for_download: false`), with the VIP badge shown on the 720p
+download option even when unlocked — and the download badge itself
+(`legacy_download_vip_badge.png`, `0x7f080286`, 128×64) was redrawn to
+the same **VIP / YASUDA** distributor style. **1080p downloads are
+allowed only if offered** (`tested_download_1080p: false`): tested
+2026-12-19, this build has no 1080p download tier/label — download
+strings say downloads are a VIP benefit / watch-ad-per-episode with
+720P as the tier in default/en and every translated locale except
+`zh-rTW` (1080P, likely stale); the Media3 download engine is generic
+and downloads whatever URL the server resolves; the packed binary does
+not read the config yet (source + backend wiring still required for
+released builds — same honest limit as playback). Full tests D1–D8,
+gate-string IDs, wiring snippet and the 2-minute live-device verify
+(free account, movie + Shorts, check 1280×720 file):
+[`docs/download-quality-720p-1080p.md`](docs/download-quality-720p-1080p.md).
