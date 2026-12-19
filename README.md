@@ -222,5 +222,9 @@ in CI, `CODE_SIGNING_ALLOWED=NO`) uploaded as `LokBox-unsigned.ipa`
 (unsigned = test/sideload only; a signed IPA needs Apple Developer
 cert/provisioning as CI secrets). Tool research behind this:
 [`docs/ios-xcode-ipa-tools.md`](docs/ios-xcode-ipa-tools.md).
+Verified 2026-12-19: the bare H5 root redirects to a template `/404`,
+so the current shell cannot watch yet — it needs the correct
+server-supplied H5 entry URL configured + an on-device test (see the
+ios doc's "Live H5 check").
 PairIP (Play license/integrity) is not version detection and is
 untouched; system Play-services/WebView update strings likewise.
