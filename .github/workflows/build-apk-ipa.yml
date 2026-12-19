@@ -98,7 +98,7 @@ jobs:
         working-directory: ios-shell
         run: |
           npm install
-          npx cap add ios
+          if [ -d ios/App/App.xcodeproj ]; then echo "Using committed iOS project in ios/ (from repo files)"; else npx cap add ios; fi
           echo "=== apply LokBox AppIcon (from Android launcher asset in this repo) ==="
           APPICON_DEST="ios/App/App/Assets.xcassets/AppIcon.appiconset"
           mkdir -p "$APPICON_DEST"
