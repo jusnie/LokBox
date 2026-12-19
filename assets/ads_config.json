@@ -1,0 +1,440 @@
+{
+  "ads_enabled": false,
+  "enabled": false,
+  "ads": false,
+  "note": "Ads are DISABLED (false) but NOT removed. All ad SDKs, declarations, layouts, assets and keys remain in the app; ad components are switched off with android:enabled=\"false\" in AndroidManifest.xml so Android will not start them and their auto-init providers will not run. To re-enable, remove/set android:enabled=\"true\" on these components (and restore the Unity AdsSdkInitializer meta-data value to \"androidx.startup\"), then set ads_enabled back to true. See README.md.",
+  "method": "AndroidManifest.xml: android:enabled=false on ad SDK activities/services/providers/receiver; declarations kept intact",
+  "already_false_in_manifest": {
+    "com.startapp.sdk.RETURN_ADS_ENABLED": false
+  },
+  "disabled_by_sdk": {
+    "Bigo Ads": {
+      "activity": [
+        "sg.bigo.ads.ad.splash.AdSplashActivity",
+        "sg.bigo.ads.ad.splash.LandscapeAdSplashActivity",
+        "sg.bigo.ads.controller.form.AdFormActivity",
+        "sg.bigo.ads.api.AdActivity",
+        "sg.bigo.ads.api.PopupAdActivity",
+        "sg.bigo.ads.api.LandingStyleableActivity",
+        "sg.bigo.ads.api.LandscapeAdActivity",
+        "sg.bigo.ads.api.CompanionAdActivity",
+        "sg.bigo.ads.api.LandscapeCompanionAdActivity",
+        "sg.bigo.ads.core.mraid.MraidVideoActivity"
+      ],
+      "provider": [
+        "sg.bigo.ads.controller.provider.BigoAdsProvider"
+      ]
+    },
+    "Google Mobile Ads (AdMob / Ad Manager)": {
+      "activity": [
+        "com.google.android.libraries.ads.mobile.sdk.common.AdActivity"
+      ]
+    },
+    "InMobi": {
+      "activity": [
+        "com.inmobi.ads.rendering.InMobiAdActivity",
+        "com.inmobi.ads.rendering.InMobiInAppBrowserActivity"
+      ]
+    },
+    "Mintegral (mbridge)": {
+      "activity": [
+        "com.mbridge.msdk.config.activity.MBRewardVideoActivity",
+        "com.mbridge.msdk.activity.MBCommonActivity",
+        "com.mbridge.msdk.out.LoadingActivity",
+        "com.mbridge.msdk.reward.player.MBRewardVideoActivity"
+      ],
+      "service": [
+        "com.mbridge.msdk.config.activity.MBAdTaskWatchService"
+      ],
+      "provider": [
+        "com.mbridge.msdk.config.component.status.MBComponentLifecycleProvider"
+      ],
+      "receiver": [
+        "com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver"
+      ]
+    },
+    "Pangle (ByteDance)": {
+      "activity": [
+        "com.bytedance.sdk.openadsdk.activity.single.TTCeilingLandingPageActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.IABLandingPageActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTLandingPageActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTPlayableLandingPageActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTVideoLandingPageLink2Activity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTHistoryLandingPageActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTHistoryActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTDelegateActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTWebsiteActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdTransActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTRewardVideoActivity",
+        "com.bytedance.sdk.openadsdk.activity.TTRewardWebActivity",
+        "com.bytedance.sdk.openadsdk.activity.TTFullWebActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTRewardExpressVideoActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTFullScreenVideoActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTFullScreenExpressVideoActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTDynamicLinkActivity",
+        "com.bytedance.sdk.openadsdk.activity.single.TTAdActivity"
+      ]
+    },
+    "StartApp": {
+      "activity": [
+        "com.startapp.sdk.adsbase.consent.ConsentActivity",
+        "com.startapp.sdk.ads.list3d.List3DActivity",
+        "com.startapp.sdk.ads.interstitials.OverlayActivity"
+      ],
+      "service": [
+        "com.startapp.sdk.cachedservice.BackgroundService",
+        "com.startapp.sdk.jobs.SchedulerService"
+      ]
+    },
+    "TradPlus": {
+      "activity": [
+        "com.tradplus.ads.mgr.interstitial.views.InterNativeActivity",
+        "com.tradplus.ads.mgr.interstitial.views.InterNativeAPI26Activity"
+      ]
+    },
+    "TradPlus ADX": {
+      "activity": [
+        "com.tp.adx.sdk.ui.InnerActivity"
+      ]
+    },
+    "Unity Ads": {
+      "activity": [
+        "com.unity3d.ads.adplayer.FullScreenWebViewDisplay"
+      ],
+      "service": [
+        "com.unity3d.ads.adplayer.AdTaskRemovalDetectionService"
+      ]
+    },
+    "Vungle": {
+      "activity": [
+        "com.vungle.ads.internal.ui.VungleActivity"
+      ],
+      "provider": [
+        "com.vungle.ads.VungleProvider"
+      ]
+    }
+  },
+  "disabled_components": [
+    {
+      "type": "activity",
+      "name": "com.google.android.libraries.ads.mobile.sdk.common.AdActivity",
+      "sdk": "Google Mobile Ads (AdMob / Ad Manager)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.inmobi.ads.rendering.InMobiAdActivity",
+      "sdk": "InMobi",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.inmobi.ads.rendering.InMobiInAppBrowserActivity",
+      "sdk": "InMobi",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.unity3d.ads.adplayer.FullScreenWebViewDisplay",
+      "sdk": "Unity Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.startapp.sdk.adsbase.consent.ConsentActivity",
+      "sdk": "StartApp",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.startapp.sdk.ads.list3d.List3DActivity",
+      "sdk": "StartApp",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.startapp.sdk.ads.interstitials.OverlayActivity",
+      "sdk": "StartApp",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTCeilingLandingPageActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.IABLandingPageActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTLandingPageActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTPlayableLandingPageActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTVideoLandingPageLink2Activity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTHistoryLandingPageActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTHistoryActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTDelegateActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTWebsiteActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdTransActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTRewardVideoActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.TTRewardWebActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.TTFullWebActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTRewardExpressVideoActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTFullScreenVideoActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTFullScreenExpressVideoActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTDynamicLinkActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.bytedance.sdk.openadsdk.activity.single.TTAdActivity",
+      "sdk": "Pangle (ByteDance)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.vungle.ads.internal.ui.VungleActivity",
+      "sdk": "Vungle",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.tp.adx.sdk.ui.InnerActivity",
+      "sdk": "TradPlus ADX",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.tradplus.ads.mgr.interstitial.views.InterNativeActivity",
+      "sdk": "TradPlus",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.tradplus.ads.mgr.interstitial.views.InterNativeAPI26Activity",
+      "sdk": "TradPlus",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.mbridge.msdk.config.activity.MBRewardVideoActivity",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.mbridge.msdk.activity.MBCommonActivity",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.mbridge.msdk.out.LoadingActivity",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "com.mbridge.msdk.reward.player.MBRewardVideoActivity",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.ad.splash.AdSplashActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.ad.splash.LandscapeAdSplashActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.controller.form.AdFormActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.AdActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.PopupAdActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.LandingStyleableActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.LandscapeAdActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.CompanionAdActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.api.LandscapeCompanionAdActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "activity",
+      "name": "sg.bigo.ads.core.mraid.MraidVideoActivity",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "service",
+      "name": "com.unity3d.ads.adplayer.AdTaskRemovalDetectionService",
+      "sdk": "Unity Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "service",
+      "name": "com.startapp.sdk.cachedservice.BackgroundService",
+      "sdk": "StartApp",
+      "android:enabled": false
+    },
+    {
+      "type": "service",
+      "name": "com.startapp.sdk.jobs.SchedulerService",
+      "sdk": "StartApp",
+      "android:enabled": false
+    },
+    {
+      "type": "service",
+      "name": "com.mbridge.msdk.config.activity.MBAdTaskWatchService",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "provider",
+      "name": "com.vungle.ads.VungleProvider",
+      "sdk": "Vungle",
+      "android:enabled": false
+    },
+    {
+      "type": "provider",
+      "name": "com.mbridge.msdk.config.component.status.MBComponentLifecycleProvider",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    },
+    {
+      "type": "provider",
+      "name": "sg.bigo.ads.controller.provider.BigoAdsProvider",
+      "sdk": "Bigo Ads",
+      "android:enabled": false
+    },
+    {
+      "type": "receiver",
+      "name": "com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver",
+      "sdk": "Mintegral (mbridge)",
+      "android:enabled": false
+    }
+  ],
+  "counts": {
+    "activity": 44,
+    "service": 4,
+    "provider": 3,
+    "receiver": 1,
+    "total_components_disabled": 52,
+    "unity_ads_auto_init_meta_data_disabled": 1
+  }
+}
