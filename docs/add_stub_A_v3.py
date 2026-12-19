@@ -305,6 +305,19 @@ victim_init_mid = mmap[victim_init_mid]
 AL_MID = mmap[AL_MID]
 ctor_mid = mmap[ctor_mid]
 
+# ---------- field_ids resort (victim field changed class 82->152) ----------
+fentries = []
+for i in range(field_ids_size):
+    b0 = field_ids_off + i * 8
+    fentries.append((u16(b0), u32(b0 + 4), u16(b0 + 2)))
+forder = sorted(range(field_ids_size), key=lambda i: fentries[i])
+fmap = {old: new for new, old in enumerate(forder)}
+for newpos, old in enumerate(forder):
+    b0 = field_ids_off + newpos * 8
+    c0, n0, t0 = fentries[old]
+    w16(b0, c0); w16(b0 + 2, t0); w32(b0 + 4, n0)
+print(f"field_ids resort: {sum(1 for o in range(field_ids_size) if fmap[o] != o)} moved")
+
 # ---------- code operand remap + debug zeroing ----------
 WIDTH = {}
 def setw(ops, w):
@@ -365,6 +378,7 @@ def iter_methods():
 
 TYPE_OPS = {0x1c, 0x1f, 0x20, 0x22, 0x23, 0x24, 0x25}
 METHOD_OPS = set(range(0x6e, 0x73)) | set(range(0x74, 0x79))  # invoke-* / invoke-*/range
+FIELD_OPS = set(range(0x52, 0x6e))  # iget/iput (23x) + sget/sput (21c), BBBB at unit1
 ncode = 0
 for ci, co in iter_methods():
     ncode += 1
@@ -376,11 +390,13 @@ for ci, co in iter_methods():
             w32(off + 2, smap[u32(off + 2)])
         elif op in METHOD_OPS:
             w16(off + 2, mmap[u16(off + 2)])
+        elif op in FIELD_OPS:
+            w16(off + 2, fmap[u16(off + 2)])
         elif op in TYPE_OPS:
             w16(off + 2, tmap[u16(off + 2)])
 print(f"code remapped + debug zeroed in {ncode} items")
 
-# ---------- class_data method_idx rewrite via mmap (in-place, length-checked) ----------
+# ---------- class_data section repack (mmap+fmap; victim item becomes A's) ----------
 def parse_cd_full(cdo):
     p = cdo
     def rd():
@@ -401,27 +417,51 @@ def parse_cd_full(cdo):
         meths.append(lst)
     return (sf, inf, dm, vm), fields, meths, p - cdo
 
+_map_entries = []
+for _k in range(u32(map_off)):
+    _p = map_off + 4 + _k * 12
+    _map_entries.append((u32(_p + 8), u32(_p)))
+_cd_sec_start = [off for off, t in _map_entries if t == 0x2000][0]
+_cd_sec_end = min(off for off, t in _map_entries if off > _cd_sec_start)
+_items = []
 for ci in range(class_defs_size):
-    if ci == victim_cd_pos: continue
+    _cdo = u32(class_defs_off + ci * 32 + 24)
+    if _cdo: _items.append((_cdo, ci))
+_items.sort()
+A_class_data_off = None
+_blob = bytearray()
+for old_off, ci in _items:
     base = class_defs_off + ci * 32
-    cdo = u32(base + 24)
-    if cdo == 0: continue
-    (sf, inf, dm, vm), fields, meths, orig_len = parse_cd_full(cdo)
+    (sf, inf, dm, vm), fields, meths, orig_len = parse_cd_full(old_off)
     out = bytearray()
     out += enc_uleb(sf) + enc_uleb(inf) + enc_uleb(dm) + enc_uleb(vm)
     for fl in fields:
         prev = 0
         for idx, acc in fl:
-            out += enc_uleb(idx - prev) + enc_uleb(acc); prev = idx
+            ni = fmap[idx]
+            assert prev == 0 or ni > prev, (ci, idx, ni, prev)
+            out += enc_uleb(ni - prev) + enc_uleb(acc); prev = ni
     for ml in meths:
         prev = 0
         for idx, acc, co in ml:
             ni = mmap[idx]
             assert prev == 0 or ni > prev, (ci, idx, ni, prev)
             out += enc_uleb(ni - prev) + enc_uleb(acc) + enc_uleb(co); prev = ni
-    assert len(out) == orig_len, (ci, orig_len, len(out))
-    d[cdo:cdo + orig_len] = out
-print("class_data method indices rewritten via mmap (lengths preserved)")
+    if ci == victim_cd_pos:
+        _co = [c for m, a, c in v_methods if m == _old_victim_init_mid][0]
+        _direct = sorted([(victim_init_mid, 0x10001, _co), (AL_MID, 0x109, 0)])
+        _cd = bytearray(enc_uleb(0) + enc_uleb(0) + enc_uleb(2) + enc_uleb(0))
+        _prev = 0
+        for _midx, _acc, _co2 in _direct:
+            _cd += enc_uleb(_midx - _prev) + enc_uleb(_acc) + enc_uleb(_co2); _prev = _midx
+        out = _cd
+        A_class_data_off = _cd_sec_start + len(_blob)
+    w32(base + 24, _cd_sec_start + len(_blob))
+    _blob += out
+assert A_class_data_off is not None
+assert len(_blob) <= _cd_sec_end - _cd_sec_start, (len(_blob), _cd_sec_end - _cd_sec_start)
+d[_cd_sec_start:_cd_sec_end] = bytes(_blob) + b"\x00" * (_cd_sec_end - _cd_sec_start - len(_blob))
+print(f"class_data section repacked: {len(_items)} items, {len(_blob)}B into {_cd_sec_end - _cd_sec_start}B section")
 
 # ---------- annotations + static values ----------
 def enc_value(off):
@@ -448,6 +488,10 @@ def enc_value(off):
     elif vtype == 0x1A:
         nv = mmap[val]
         assert nv < (1 << (8 * nbytes)), f"METHOD width {val}->{nv}"
+        d[off:off + nbytes] = nv.to_bytes(nbytes, "little")
+    elif vtype in (0x19, 0x1B):
+        nv = fmap[val]
+        assert nv < (1 << (8 * nbytes)), f"FIELD/ENUM width {val}->{nv}"
         d[off:off + nbytes] = nv.to_bytes(nbytes, "little")
     return off + nbytes
 
@@ -479,7 +523,10 @@ for ci in range(class_defs_size):
         assert psz == 0, f"parameter annotations present in class {ci} (unhandled)"
         walk_ann_set(u32(aoff))
         fsz, msz = u32(aoff + 4), u32(aoff + 8)
-        for k in range(fsz): walk_ann_set(u32(aoff + 16 + k * 8 + 4))
+        for k in range(fsz):
+            fp = aoff + 16 + k * 8
+            w32(fp, fmap[u32(fp)])  # field_annotations[].field_idx follows resort
+            walk_ann_set(u32(fp + 4))
         for k in range(msz):
             mp = aoff + 16 + (fsz + 0) * 8 + k * 8
             w32(mp, mmap[u32(mp)])  # method_annotations[].method_idx follows resort
@@ -506,27 +553,8 @@ assert len(init_code_bytes) <= init_slot_len
 d[old_init_code_off:old_init_code_off + init_slot_len] = init_code_bytes + b"\x00" * (init_slot_len - len(init_code_bytes))
 
 # ---------- A class_data ----------
-direct = sorted([(victim_init_mid, 0x10001, old_init_code_off), (AL_MID, 0x109, 0)])
-cd = bytearray()
-cd += enc_uleb(0) + enc_uleb(0) + enc_uleb(2) + enc_uleb(0)
-prev = 0
-for midx, acc, co in direct:
-    cd += enc_uleb(midx - prev) + enc_uleb(acc) + enc_uleb(co)
-    prev = midx
-print(f"A class_data {len(cd)}B into $2 slot {v_cd_len}B (4B zero-count dummies tile remainder)")
-assert len(cd) <= v_cd_len
-rem = v_cd_len - len(cd)
-assert rem % 4 == 0, rem
-d[victim_class_data_off:victim_class_data_off + v_cd_len] = bytes(cd) + b"\x00" * rem
-A_class_data_off = victim_class_data_off
-if rem:
-    nm = u32(map_off)
-    for k in range(nm):
-        p = map_off + 4 + k * 12
-        if u32(p) == 0x2000:
-            w32(p + 4, u32(p + 4) + rem // 4)  # -victim +A +rem/4 dummies
-            break
-w32(vbase + 24, A_class_data_off)
+# Written by the class_data section repack above (victim item -> A item,
+# classdef class_data_off updated there; map count unchanged).
 
 # ---------- header + hashes ----------
 while len(d) % 4: d.append(0)

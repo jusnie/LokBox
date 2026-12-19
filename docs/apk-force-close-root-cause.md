@@ -535,3 +535,21 @@ anomalies (pristine baseline also 0), proto/method order 0
 violations, walks exact, A present + C intact. 53,112 B sha256
 `30b0a4b1…c97fb8f747`. Emulator verdict pending — first run that
 both passes verification and keeps C.i.
+
+## Update 2026-12-19 (18): field_ids resort + class_data section repack (v3 r4)
+
+Run 50505999277 (v3 r3): dex2oat `Out-of-order field_ids` — the
+victim’s field also changed class (82→152). v3 now re-sorts
+field_ids (71 moved) with fmap applied to code iget/iput/sget/sput
+operands, class_data field indices, annotations_directory
+field_idx, and FIELD/ENUM encoded values. One class’s field segment
+shrinks by 1 B under the resort, so class_data is now **repacked as
+a section** (51 items, 1825 B into the 1830 B section, classdef
+offsets updated, map count unchanged at 51; victim item becomes
+A’s). Full local audit suite clean: proto/method/field order
+0 violations, walks exact (745→48677, 51 items→51490), 0 class_data
+anomalies vs pristine baseline, annotations directories sorted,
+A present + C/N natives intact. 53,112 B sha256 `fb410572…51f69f5abca87`
+(full: `fb4105729bc226873120d8fde8d9b9815856178102d8c68b00751f69f5abca87`).
+Emulator verdict pending — first build expected to pass full
+verification with C.i intact.
