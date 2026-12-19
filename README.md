@@ -243,3 +243,18 @@ no required splits and `splits.required` is `false`
 manifest automatically (and now prints `aapt2 dump badging`) — install
 the artifact fresh (uninstall any Play copy first; CI signature differs).
 Details: [`docs/apk-split-compatibility-fix.md`](docs/apk-split-compatibility-fix.md).
+
+## Fix: generic "App not installed" (2026-12-19)
+
+After the split fix, installs failed generically. Two repack defects,
+both fixed in the workflow: (1) plain `zip -r` **deflated
+`resources.arsc`** (compress_type 8) — Android expects it **stored
+uncompressed**+aligned; `.github/scripts/repack_store_arsc.py` now
+rewrites the zip accordingly (verified locally: type 8 → 0, same
+1,790 entries, 27.5 MB → 31.2 MB ≈ original zip size). (2) Each CI run
+used a **fresh signing key**, so artifacts couldn't update over each
+other — the job now signs with a stable keystore from `ANDROID_*`
+repo secrets when set (one-time setup in the doc; ephemeral debug key
++ warning annotation otherwise) and posts the certificate SHA-256 as
+a run annotation. Install fresh artifacts after uninstalling the old
+app once. Details: [`docs/apk-install-fix.md`](docs/apk-install-fix.md).

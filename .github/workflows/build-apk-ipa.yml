@@ -1,8 +1,10 @@
 name: Build APK + IPA
 
 # Manual build (Actions tab -> Build APK + IPA -> Run workflow).
-# - APK job (ubuntu): repacks this repo's Android contents, zipaligns and
-#   signs with a CI-only debug key, uploads the APK as an artifact.
+# - APK job (ubuntu): repacks this repo's Android contents, stores
+#   resources.arsc uncompressed, zipaligns and signs (stable secret
+#   keystore if ANDROID_* secrets are set, else a CI-only debug key),
+#   uploads the APK as an artifact.
 #   NOTE: fresh CI signature != original Play signature/stamp, so the
 #   packed app's own integrity/license checks may still reject it on a
 #   device. The artifact proves the repack pipeline, not device runtime.
@@ -59,17 +61,47 @@ jobs:
           ls -lh unsigned.apk
           unzip -l unsigned.apk | head -n 25
 
-      - name: Zipalign, sign (CI debug key) and verify
+      - name: Store resources.arsc uncompressed (Android installer requirement)
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=Android Debug,O=LokBox CI,C=PH"
+          python3 .github/scripts/repack_store_arsc.py unsigned.apk stored.apk
+          mv stored.apk unsigned.apk
+          python3 -c "import zipfile; z=zipfile.ZipFile('unsigned.apk'); print('resources.arsc compress_type:', z.getinfo('resources.arsc').compress_type, '(0=stored)')"
+
+      - name: Prepare signing keystore (stable secret key if set, else ephemeral debug)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+            echo "SIGN_KS=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
+            echo "SIGN_KS_PASS=${ANDROID_KEYSTORE_PASSWORD:-}" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASS=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "SIGN_ALIAS=${ANDROID_KEY_ALIAS:-androiddebugkey}" >> "$GITHUB_ENV"
+            echo "::notice title=Stable signing key::Using keystore from repository secrets - signature stays the same across runs (updates install cleanly)"
+          else
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=LokBox CI,C=PH"
+            echo "SIGN_KS=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+            echo "SIGN_KS_PASS=android" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASS=android" >> "$GITHUB_ENV"
+            echo "SIGN_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "::warning title=Ephemeral signing key::No ANDROID_KEYSTORE_BASE64 secret set - fresh debug key this run; uninstall old LokBox before installing, or set ANDROID_* secrets for stable signing (see docs/apk-install-fix.md)"
+          fi
+
+      - name: Zipalign, sign and verify
+        run: |
           # $BT is set by the "Locate build-tools" step via $GITHUB_ENV
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
-          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
-            --key-pass pass:android --out LokBox-repacked.apk aligned.apk
+          "$BT/apksigner" sign --ks "$SIGN_KS" --ks-pass env:SIGN_KS_PASS \
+            --key-pass env:SIGN_KEY_PASS --ks-key-alias "$SIGN_ALIAS" \
+            --out LokBox-repacked.apk aligned.apk
           "$BT/apksigner" verify --verbose --print-certs LokBox-repacked.apk
+          "$BT/apksigner" verify --print-certs LokBox-repacked.apk | grep -i "SHA-256" | head -n 1 | sed 's/^/::notice title=APK signing certificate SHA-256::/'
           ls -lh LokBox-repacked.apk
           "$BT/aapt2" dump badging LokBox-repacked.apk | head -n 6
 
