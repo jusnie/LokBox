@@ -584,3 +584,42 @@ catch-type multiset exactly equals tmap(pristine); full suite
 annotation sets/directories) clean. 53,112 B sha256
 `2562268c…722bdb5e7`. Emulator verdict pending — this is the first
 build where S should verify cleanly.
+
+## Update 2026-12-19 (21): v3-r6 discriminating result — dex valid, native SIGSEGV persists
+
+Run 50507672099 (v3 r6): **no Java crash, no verify error** — `s.h.e.l.l.S`
+verifies cleanly for the first time with the $2-victim dex and C intact.
+Process starts, then dies of the same native SIGSEGV (fault 0x0, anonymous
+PC 0x391ce, ~1.7 s in) at **identical offsets** to the C-victim builds
+(PR #48/#49). Conclusions: (a) missing `C.i` was NOT the cause; (b) the
+`<init>` 35c fix was not the cause either (already fixed, same offsets);
+(c) the donor `libexec.so` payload still dereferences null — most
+consistent with it needing more of class A's surface than the minimal
+`<init>`+native `al` stub provides. (One residual warning: dex2oat
+`LicenseClient.createResultListener` failed verification because the
+call site invoked `A.<init>()V` with the old 2-register count — fixed in
+the v4 build by patching that invoke to count 1.)
+
+## Update 2026-12-19 (22): full donor-A transplant via dex rebuilder (v4)
+
+New `docs/build_stub_A_v4.py` is a general dex rebuilder: parses pristine
++ donor dexes, merges tables (strings 784, types 175, protos 170, fields
+153, methods 443), transplants donor `s.h.e.l.l.A` wholesale (superclass
+`android.app.AppComponentFactory`, access 0x11, 6 fields, 10 methods incl.
+native `al`, donor code bodies remapped by signature), relocates every
+section (code items 4-byte padded, type_lists padded, debug dropped),
+rebuilds the map. Donor `<init>` constants localized:
+`com.world.youcinemobile` -> `com.vector.lokbox`,
+`com.mobile.brasiltv.app.App` -> `com.vistavideo.app.VistaVideoApplication`
+(`androidx.core.app.CoreComponentFactory` kept — it matches LokBox's
+original manifest factory). Victim `$2` removed; its one external call
+site (`LicenseClient.createResultListener`) now does `new A()` +
+`A.<init>()V` (count patched 2->1). Manifest `appComponentFactory` ->
+`s.h.e.l.l.A` via `docs/patch_manifest_factory.py` (UTF-16 pool patch,
+idx 128, -40 B). Audit suite all-pass: hashes, all table orderings 0
+violations, sequential walks exact (strings/code/type_lists/class_data),
+ann sets sorted (53), classdef topo clean, per-class/per-method semantic
+diff vs pristine shows ONLY $2-removal + call-site + A-addition, A bodies
+byte-identical to donor modulo the 2 constants, catch-type descs per
+method unchanged. 55,116 B sha256 `cab1cee7…06c34c734b7d`. Emulator run
+dispatched on merge — the moment of truth for the minimal-A hypothesis.
