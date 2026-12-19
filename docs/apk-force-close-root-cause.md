@@ -623,3 +623,16 @@ diff vs pristine shows ONLY $2-removal + call-site + A-addition, A bodies
 byte-identical to donor modulo the 2 constants, catch-type descs per
 method unchanged. 55,116 B sha256 `cab1cee7…06c34c734b7d`. Emulator run
 dispatched on merge — the moment of truth for the minimal-A hypothesis.
+
+## Update 2026-12-19 (23): v1-signing ruled out; donor libexec generation mismatch found
+
+Run 50519932234 (v1+v2 signing forced): identical SIGSEGV (pc 0x3c1ce).
+Crash is invariant across dex variants, factory, assets (ours/donor) and
+signing scheme. Inspection of donor repos (Tiagomc + anatiel205
+youcine-builder decompiled tree) shows the binaries we borrowed from
+Tiagomc `assets/ijm_lib/` (arm64 sha `512180fa…`, x86_64 `7ad636af…`) are
+a DIFFERENT ijiami generation than the donor APK's real `lib/` binaries
+(arm64 `5803f5c3…` 604,860 B; x86_64 shipped as `libexec_x86.so`
+`bbfb4943…` 618,476 B inside the arm64 dir). DE libs differ likewise.
+Swapped all libexec/libexecmain/DE libs (lib/ + assets/ijm_lib mirrors)
+to the donor `lib/` generation and retesting on x86_64 emulator.
