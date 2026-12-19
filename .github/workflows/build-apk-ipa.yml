@@ -212,15 +212,20 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           PIDC=$(tr -d '\n' < pid.txt 2>/dev/null)
-          FOCUS=$(grep -m1 -E "mCurrentFocus|topResumedActivity" windows.txt 2>/dev/null | cut -c1-160)
-          DISP=$(grep -m1 "Displayed com.vector.lokbox" emulator-logcat.txt 2>/dev/null | cut -c1-160)
+          FOCUS=$(grep -m1 -E "mCurrentFocus|topResumedActivity" windows.txt 2>/dev/null | cut -c1-140)
+          DISP=$(grep -m1 "Displayed com.vector.lokbox" emulator-logcat.txt 2>/dev/null | cut -c1-140)
           FSIG=$(grep -c "Fatal signal" emulator-logcat.txt 2>/dev/null)
-          echo "::warning title=emu-alive::pid=${PIDC:-EMPTY} fsig=${FSIG:-NA} focus=${FOCUS:-NONE} displayed=${DISP:-NONE}"
+          SPROC=$(grep -m1 "Start proc.*lokbox" emulator-logcat.txt 2>/dev/null | cut -c1-140)
+          FSIGL=$(grep -m1 "Fatal signal" emulator-logcat.txt 2>/dev/null | cut -c1-140)
+          echo "::warning title=emu-alive::pid=${PIDC:-EMPTY} fsig=${FSIG:-NA} focus=${FOCUS:-NONE} displayed=${DISP:-NONE} startproc=${SPROC:-NONE} fatalsignal=${FSIGL:-NONE}"
           if [ -f emulator-logcat.txt ]; then
+            grep -m1 -B2 -A 25 "Fatal signal" emulator-logcat.txt | head -n 28 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=emu-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-350)"
+            done || true
             grep -m1 -A 30 "FATAL EXCEPTION" emulator-logcat.txt | head -n 30 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=emu-crash::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-350)"
             done || true
-            grep -iE "dex2oat|dexfile|verif|dexopt|base\.odex" emulator-logcat.txt | grep -vE "dex2oat64: /apex|Mismatch between|Known variants|Unexpected CPU|consentverifier|--compiler-filter|--class-loader-context" | head -n 30 | while IFS= read -r line; do
+            grep -iE "dex2oat|dexfile|verif|dexopt|base\.odex" emulator-logcat.txt | grep -iE "ail|error|invalid|reject|unable" | grep -vE "dex2oat64: /apex|Mismatch between|Known variants|Unexpected CPU|consentverifier|--compiler-filter|--class-loader-context" | head -n 6 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::warning title=emu-verify::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-350)"
             done || true
             if [ -f package-dump.txt ]; then
@@ -232,9 +237,6 @@ jobs:
             if [ -f pid.txt ]; then
               echo "::warning title=emu-pid::pid=$(tr -d '\n' < pid.txt)"
             fi
-            grep -E "Displayed com.vector.lokbox|Start proc.*lokbox|Fatal signal|tombstone" emulator-logcat.txt | head -n 12 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::warning title=emu-alive::$line"
-            done || true
             if [ -f windows.txt ]; then
               grep -m3 -E "mCurrentFocus|topResumedActivity|mFocusedApp" windows.txt | while IFS= read -r line; do
                 [ -n "$line" ] && echo "::warning title=emu-focus::$line"
