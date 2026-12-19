@@ -155,14 +155,32 @@ tmap = {old: new for new, old in enumerate(order)}
 A_tidx = tmap[victim_tidx]
 print(f"A type {victim_tidx} -> {A_tidx}")
 
-# ---------- rewrite string_ids (A entry patched after EOF append below) ----------
-# NOTE: victim's old string_data slot is left byte-intact (orphaned): ART's
-# verifier walks the STRING_DATA section sequentially, so the slot must
-# remain one well-formed item; A's string_data is appended at EOF instead.
+# ---------- write A string_data into victim slot (tiled) + rewrite string_ids ----------
+# ART both walks STRING_DATA sequentially AND requires every string_id
+# offset to lie inside the map-listed section ("No data map entry found
+# @ ...; expected 2002" for EOF-appended items, utf16_size desync for a
+# bare overwrite). So A lives in the victim slot, remainder tiled by one
+# dummy string item; map STRING_DATA count += 1 (-victim +A +dummy).
+v_off = str_off[victim_sidx]
 blob = enc_uleb(len(A_DESC)) + A_DESC.encode() + b"\x00"
+next_off = min(o for o in str_off if o > v_off)
+slot_len = next_off - v_off
+rem = slot_len - len(blob)
+assert rem >= 3, rem
+dummy_len = rem - 2  # 1B uleb + chars + NUL
+assert dummy_len < 128
+dummy = enc_uleb(dummy_len) + b"A" * dummy_len + b"\x00"
+assert len(blob) + len(dummy) == slot_len
+d[v_off:v_off + slot_len] = blob + dummy
+nm = u32(map_off)
+for k in range(nm):
+    p = map_off + 4 + k * 12
+    if u32(p) == 0x2002:
+        w32(p + 4, u32(p + 4) + 1)
+        break
 new_str_off = [0] * len(strings)
 for i in range(len(strings)):
-    new_str_off[smap[i]] = str_off[i]
+    new_str_off[smap[i]] = v_off if i == victim_sidx else str_off[i]
 for p in range(len(strings)):
     w32(string_ids_off + p * 4, new_str_off[p])
 
@@ -414,14 +432,19 @@ prev = 0
 for midx, acc, co in direct:
     cd += enc_uleb(midx - prev) + enc_uleb(acc) + enc_uleb(co)
     prev = midx
-print(f"A class_data {len(cd)}B appended at EOF ($2 slot left intact for sequential map walks)")
-while len(d) % 4: d.append(0)
-A_str_off = len(d)
-d.extend(blob)
-w32(string_ids_off + ins * 4, A_str_off)
-while len(d) % 4: d.append(0)
-A_class_data_off = len(d)
-d.extend(cd)
+print(f"A class_data {len(cd)}B into $2 slot {v_cd_len}B (4B zero-count dummies tile remainder)")
+assert len(cd) <= v_cd_len
+rem = v_cd_len - len(cd)
+assert rem % 4 == 0, rem
+d[victim_class_data_off:victim_class_data_off + v_cd_len] = bytes(cd) + b"\x00" * rem
+A_class_data_off = victim_class_data_off
+if rem:
+    nm = u32(map_off)
+    for k in range(nm):
+        p = map_off + 4 + k * 12
+        if u32(p) == 0x2000:
+            w32(p + 4, u32(p + 4) + rem // 4)  # -victim +A +rem/4 dummies
+            break
 w32(vbase + 24, A_class_data_off)
 
 # ---------- header + hashes ----------

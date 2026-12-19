@@ -437,3 +437,20 @@ hashes valid. The stub-A hypothesis is now strongly supported
 (native stage passed); remaining emulator verdict pending — the
 next failure, if any, will be a Java-stage error, not a native
 crash. On-device arm64 (Spark 20C) tap remains final proof.
+
+## Update 2026-12-19 (12): map-entry containment revealed; exact in-slot tiling
+
+Run 50502709863 (appended-at-EOF dex): dex2oat rejected with
+`No data map entry found @ cf78; expected 2002` — ART requires every
+referenced data offset to lie inside a map-listed section of the
+matching type, so EOF-appended items are illegal (and bare in-slot
+overwrite desyncs the sequential walk). Fix: exact tiling inside the
+victim slots — A string_data (15 B) + one dummy string item fills
+the 43 B slot; A class_data (15 B) + a 4 B zero-count dummy fills
+the 19 B slot; map counts STRING_DATA 744→745, CLASS_DATA 51→52
+(both verified against sequential-walk item counts). Audits: both
+section walks end exactly at the next section (745 items → 48677,
+52 items → 51495), ordering 0 violations, hashes valid, 53,112 B
+sha256 `09191e9f…8285`. This satisfies both ART rules (sequential
+walk sync + section containment) that sank the previous two builds.
+Emulator verdict pending.
