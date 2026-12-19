@@ -454,3 +454,21 @@ section walks end exactly at the next section (745 items → 48677,
 sha256 `09191e9f…8285`. This satisfies both ART rules (sequential
 walk sync + section containment) that sank the previous two builds.
 Emulator verdict pending.
+
+## Update 2026-12-19 (13): identity-map victim C — proto order preserved
+
+Run 50503276557 ($2 tiling dex): string/class_data containment
+passed; next verifier layer fired: `Out-of-order proto_id
+arguments`. Root cause: the $2 victim moves type 82→152, shifting
+70 type indices and breaking proto_ids sort order. Fix: victim is
+now `Ls/h/e/l/l/C;` (type 153, string 299) — `Ls/h/e/l/l/A;` sorts
+into exactly C’s slots, so string/type maps are identities:
+proto_ids stay byte-identical to pristine and method_ids order
+intact (C.i → al rename still sorts: 0 violations). C is an ideal
+donor: exactly 2 direct methods, 0 fields, no annotations/static
+values; `<init>` code slot 24 B fits the crafted init exactly;
+native `i` (0x109) renames to `al` proto46; class_data 16 B fits
+A’s encoding exactly (rem=0, no dummies, map counts unchanged
+744/51). Audits: walks 744→48677 and 51→51495 exact, superclass
+Stub, hashes valid, 53,112 B sha256 `b4d7d844…d6524`. Emulator
+verdict pending.
