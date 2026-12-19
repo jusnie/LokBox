@@ -169,3 +169,23 @@ return all Shorts episodes unlocked from the backend (packed binary
 reads neither config nor flags yet). Audit (S1–S6), gate-string IDs,
 wiring snippet and guest/free/VIP device verify:
 [`docs/shorts-unlocked.md`](docs/shorts-unlocked.md).
+
+## Version detection / force update — false (2026-12-19)
+
+This build (versionCode 4 / 1.3.0) keeps running months or years later:
+`assets/version_config.json` sets `version_detection_enabled: false`,
+`force_update_enabled: false`, `minimum_version_required: false`,
+`allow_any_old_version: true`. Audit found the kill switch — the
+must-update dialog (`updateTipMustBody1` "Current version is no longer
+supported" `0x7f120bf9` + `updateTipMustBody2`, in all 13 translated
+locales) driven by a server-checked startup version check in packed
+code — with **no** client toggle resource and **no** manifest
+meta-data to flip (36 meta-data entries censused: brand/channel/`api:154`
+contract/SDK stamps only; integers library-only; no layout references
+the dialog; packed binary has zero refs to the new keys). Released
+builds therefore still need the documented source skip (never show the
+must-update dialog) + backend setting (channel `dslcfjz` minimum
+supported version ≤ 4 / check off, keep accepting `api:154`) — see
+[`docs/version-detection-disabled.md`](docs/version-detection-disabled.md).
+PairIP (Play license/integrity) is not version detection and is
+untouched; system Play-services/WebView update strings likewise.
