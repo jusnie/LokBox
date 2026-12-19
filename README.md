@@ -55,3 +55,20 @@ To re-enable ads: drop the `android:enabled="false"` attributes (or set
 > attempted, e.g. `object AdsConfig { const val ADS_ENABLED = false }` and
 > `if (!AdsConfig.ADS_ENABLED) return` before any ad init/load/show call.
 > Repacking/re-signing is required to install a rebuilt APK from this folder.
+
+## 1080p/HD quality & subscription (VIP) gate — investigation (2026-12-19)
+
+Unlike ads, the HD/subscription gate has **no switch in this build to set
+to `false`** — full evidence and the exact steps to unlock it are in
+[`docs/1080p-quality-subscription-gate.md`](docs/1080p-quality-subscription-gate.md).
+In short: no app-owned bool/integer resource, manifest meta-data or asset
+config controls it (only 6 library bools exist in total); the gate messages
+(`playback_quality_vip_required` "Purchase VIP to watch in HD",
+`playback_hd_vip_title` "720P quality is a VIP feature") come from the
+packed code (`assets/ijiami.dat`/`.ajm`), VIP entitlement is verified by
+the Vista/Chigoo server (`vectorlokbox`/`dslcfjz`), and this build's HD
+tier is 720P — no 1080P tier exists client-side. To allow free/guest users
+to select HD (and 1080p if the server offers it), bypass the VIP check in
+the source project's playback quality logic **and** make sure the backend
+returns HD renditions to non-VIP accounts. Upload the source project (or
+backend channel access) and it can be flipped directly.
