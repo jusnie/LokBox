@@ -331,6 +331,30 @@ Fix (`docs/fix_dex_order.py`, no index remapping):
   (records hold only offsets; nothing indexes class_defs by position).
 - Recompute header SHA-1 + Adler32. Same size 53,130 B.
 Post-fix audit: string_ids / type_ids / class_defs order violations
-all 0. New dex sha256 `ddd0c79c…f228`. Emulator retest dispatched
-(run pending at time of writing); next crash stage, if any, will be
-read from its logcat.
+all 0. New dex sha256 `ddd0c79c…f228`.
+
+## Update 2026-12-19 (8): ordering fix alone did NOT cure it — bisecting dex deltas
+
+Emulator retest of the Update-7 dex (run 50495509769): **same**
+`ClassNotFoundException: Didn't find class
+"com.pairip.application.Application" on path: DexPathList[[zip file
+".../base.apk"], ...]`. Report-step annotations proved the shipped
+`classes.dex` inside the APK is byte-identical to the repo file
+(sha256 `ddd0c79c…`, 53,130 B, single dex entry). Simulated ART
+binary searches (FindTypeId by descriptor, FindClassDef by type_idx)
+succeed on this dex under codepoint/UTF-16/MUTF-8 comparators, and
+all 744 strings are strictly valid MUTF-8 — so ART is most likely
+**rejecting the dex at open/verify**, not failing a lookup. Remaining
+deltas vs the pristine dex: (a) PR #19 code patch, (b) `$2` classdef
+access=ABSTRACT + class_data_off appended at EOF 53112 (outside the
+map's TYPE_CLASS_DATA_ITEM range), (c) method_id 181 renamed
+(`verifyLicense`→`al`, proto 46), (d) +18 B tail, (e) classdef sort.
+(method/field id “disorder” exists identically in the pristine dex —
+ijiami never sorts them and ART indexes them directly.)
+
+Bisect build: pristine dex + PR #19 PairIP patch + classdef sort
+**only** (no $2 changes, no appended tail; 53,112 B, sha256
+`79a4f95e…2dbc`, all ordering audits clean). Emulator verdict decides:
+further progress ⇒ (b)/(c)/(d) were the poison; same ClassNotFound ⇒
+the extracted pristine dex itself is rejected by ART 33 and the stub
+dex must be rebuilt/replaced.
