@@ -4,8 +4,8 @@ on:
 jobs:
   donor:
     name: Donor APK control test
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
     steps:
       - name: Clone donor repo
         run: git clone --depth 1 https://github.com/anatiel205/youcine-builder donor
@@ -28,17 +28,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --action=change
           sudo chmod 666 /dev/kvm || true
-          ls -l /dev/kvm
+          ls -l /dev/kvm || echo "no /dev/kvm present"
+          test -w /dev/kvm && echo "::warning title=kvm-status::KVM writable YES" || echo "::warning title=kvm-status::KVM writable NO"
+          true
       - name: Install and launch donor APK on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_6
           cores: 4
           disable-linux-hw-accel: false
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           disable-animations: true
           working-directory: ${{ github.workspace }}
           script: APK=$(find donor -name '*-debugSigned.apk' | head -1); echo "::warning title=donor-apk::APK=${APK}"; adb logcat -c; adb install -r "$APK" > install-out.txt 2>&1; echo "::warning title=donor-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"; adb shell monkey -p com.world.youcinemobile -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=donor-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"; sleep 45; adb shell pidof com.world.youcinemobile > "${{ github.workspace }}/donor-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/donor-windows.txt"; adb logcat -d > "${{ github.workspace }}/donor-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/donor-screen.png"; echo TEST_CAPTURE_DONE
