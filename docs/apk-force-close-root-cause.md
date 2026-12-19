@@ -358,3 +358,32 @@ Bisect build: pristine dex + PR #19 PairIP patch + classdef sort
 further progress ⇒ (b)/(c)/(d) were the poison; same ClassNotFound ⇒
 the extracted pristine dex itself is rejected by ART 33 and the stub
 dex must be rebuilt/replaced.
+
+## Update 2026-12-19 (9): verifier verdict — superclass-first ordering (sort was wrong)
+
+With `pm compile -f -m verify` + filtered logcat annotations, the
+emulator gave ART's exact rejection (run 50496887045):
+
+```
+E dex2oat64: Failed to open dex file from oat file. File: base.apk
+Error: Failure to verify dex file 'base.apk': Invalid class definition
+ordering: class with type idx: '45' defined before superclass with
+type idx: '155'
+```
+
+ART 13's DexFileVerifier requires every class to be defined **after
+its superclass** in class_defs order. Ascending type_idx sort puts
+Application(45) before S(155) — illegal. The pristine ijiami order
+(S first) satisfies superclass-first for all 52 classes (local audit:
+0 violations incl. interfaces), which also proves ART does **not**
+binary-search class_defs by type_idx (otherwise no ijiami dex could
+ever load). Correction of Update 7/8: classdef sort reverted; the
+string_ids fix from Update 7 stays valid (PR #24's in-place A rename
+did break string order — that whole approach is dropped).
+
+Current dex = pristine + PR #19 PairIP patch, original classdef
+order (53,112 B, sha256 `f68ea917…051c` — byte-identical to the PR #19
+build's dex). Combined with PR #20–#23 (donor libexec + DE libs +
+universal ABIs + framework factory), this is the first time the full
+stack is emulator-tested; expect it to pass Application instantiation
+and reveal the next stage (libexec/DETool) in logcat if it still dies.
