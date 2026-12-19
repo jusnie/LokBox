@@ -19,7 +19,9 @@ jobs:
         run: java -jar apktool.jar b youcine_decompiled -o youcine_MOD.apk
       - name: Sign donor APK (uber debug)
         working-directory: donor
-        run: java -jar uber-apk-signer-1.3.0.jar --apks youcine_MOD.apk; ls -la
+        run: |
+          java -jar uber-apk-signer-1.3.0.jar --apks youcine_MOD.apk
+          ls -la
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -39,7 +41,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           working-directory: ${{ github.workspace }}
-          script: APK=$(find donor -name '*-debugSigned.apk' | head -1); echo "APK=$APK"; adb logcat -c; adb install -r "$APK"; echo INSTALL_DONE; adb shell monkey -p com.world.youcinemobile -c android.intent.category.LAUNCHER 1; sleep 45; adb shell pidof com.world.youcinemobile > "${{ github.workspace }}/donor-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/donor-windows.txt"; adb logcat -d > "${{ github.workspace }}/donor-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/donor-screen.png"; echo TEST_CAPTURE_DONE
+          script: APK=$(find donor -name '*-debugSigned.apk' | head -1); echo "::warning title=donor-apk::APK=${APK}"; adb logcat -c; adb install -r "$APK" > install-out.txt 2>&1; echo "::warning title=donor-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"; adb shell monkey -p com.world.youcinemobile -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=donor-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"; sleep 45; adb shell pidof com.world.youcinemobile > "${{ github.workspace }}/donor-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/donor-windows.txt"; adb logcat -d > "${{ github.workspace }}/donor-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/donor-screen.png"; echo TEST_CAPTURE_DONE
       - name: Report donor verdict
         if: always()
         run: |
