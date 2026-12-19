@@ -128,7 +128,7 @@ jobs:
         run: |
           # $BT is set by the "Locate build-tools" step via $GITHUB_ENV
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
-          "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled false --ks "$SIGN_KS" --ks-pass env:SIGN_KS_PASS \
+          "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --ks "$SIGN_KS" --ks-pass env:SIGN_KS_PASS \
             --key-pass env:SIGN_KEY_PASS --ks-key-alias "$SIGN_ALIAS" \
             --out LokBox-repacked.apk aligned.apk
           "$BT/apksigner" verify --verbose --print-certs LokBox-repacked.apk
