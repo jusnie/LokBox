@@ -170,6 +170,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          disable-linux-hw-accel: true
           disable-animations: true
           script: |
             set -x
@@ -179,7 +181,7 @@ jobs:
             adb install -r "$APK"
             adb logcat -c
             adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity || true
-            sleep 30
+            sleep 45
             PID=$(adb shell pidof com.vector.lokbox || true)
             echo "LOKBOX_PID=${PID:-DEAD}"
             adb shell dumpsys activity activities > activities.txt 2>&1 || true
