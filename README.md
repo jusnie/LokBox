@@ -288,3 +288,13 @@ identical shell `N`/`S`/`C` native inventories, ajm-era build
 CI libexec check now green). Donor shell has one extra class (`A`)
 ours lacks, so final proof is the on-device launch test — if it
 still crashes, send logcat (`adb logcat -d | grep -iE "libexec|UnsatisfiedLink|s.h.e.l.l|FATAL"`).
+
+**Update 2:** user tested that build — still force-close. Re-audit
+ruled out DT_NEEDED deps, PairIP (no live callers left), ABI folder
+names and 16 KB alignment; found a second omission in PR #20:
+`S.sp()` → `DETool.loadDEso()` extracts `assets/libijmDataEncryption*.so`
+(default/arm64/x86/x86_64) which the donor tree has but we never
+copied. Now added from the same donor (ELF verified, repack
+simulation clean). Remaining suspects if it still crashes: donor
+`A`-class registration, or app natives from the original Play split
+— both need logcat to prove (see root-cause doc).

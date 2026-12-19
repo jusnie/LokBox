@@ -117,3 +117,49 @@ encrypted in the SecLLVM build, so this is not decidable statically.
 If launch still crashes, send `adb logcat` (command above) and we
 fall back to the exact donor-generation hunt (e.g. `boemekeld/mfcapp`
 pre-ajm set, also verified identical `N`/`S`/`C`).
+
+## Update 2026-12-19 (2): on-device FC persisted — second missing piece found
+
+User installed the PR #20 build: still force-close on open. Re-audit
+(not guesswork), each item checked against the actual files:
+
+- **DT_NEEDED ruled out:** every donor `libexec*` needs only system
+  libs (`liblog/libandroid/libc/libm/libdl` [+`libz/libstdc++`]).
+- **PairIP ruled out:** remaining `exitApp/scheduleAppShutdown`
+  paths are only reachable via `LicenseClient.checkLicense` /
+  `initializeLicenseCheck`; live callers in the patched dex are
+  just `LicenseContentProvider.onCreate → checkLicense` (body now
+  early-returns) and the dead internal lambda. No live caller.
+- **ABI folders ruled out:** `S.ld()` maps ELF `e_machine` →
+  `arm64-v8a|armeabi|x86|x86_64`, all present in `assets/ijm_lib/`.
+- **16 KB-page alignment OK for Tiagomc set:** both LOAD segments
+  `p_align=0x4000` (ycb/Xuper/mfcapp sets are 0x1000 in segment 2).
+- **Shell fingerprint:** `S/N/C` fields + strings identical to
+  Tiagomc except our `N.<clinit>` adds a `File.setWritable(false)`
+  step before `System.load` (Java-side only, native interface
+  unchanged). Donor also has class `A` (native `al`), ours has
+  none — still a listed residual risk.
+- **FOUND — omitted in PR #20:** `S.sp()` reflectively calls
+  `com.ijm.dataencryption.DETool.loadDEso(apkPath, filesDir, pkg)`
+  (invoked from native code; no Java caller in stub dex). The
+  reference `DETool` (huyuanhao/guilvN) extracts
+  `libijmDataEncryption.so` / `libijmDataEncryption_arm64.so` /
+  `_x86.so` / `_x86_64.so` **from assets root** into filesDir,
+  `System.load`s it and calls native `dowork(...)`. The Tiagomc
+  donor tree has all four at `assets/` root (369,376 / 484,192 /
+  401,464 / 500,112 B) — PR #20 only copied `assets/ijm_lib/*`, so
+  the PR #20 build was still missing this set, same incomplete
+  Drive-zip pattern. Now added at `assets/` root (ELF verified:
+  default=ARM32, `_arm64`=AArch64 `d041b645…`, `_x86`=x86,
+  `_x86_64`=x86-64), repack simulation clean (1,820 entries).
+
+Tiagomc full profile now matches our shell's expectations:
+`ijiami.dat` + `ijiami.ajm` (both present in donor tree too) +
+`ijm_lib/<abi>/libexec{,main}.so` + DE assets. If this build still
+force-closes, the remaining suspects are (a) `A`-registration in
+`JNI_OnLoad`, (b) app-native libs that lived in the original
+Play `split_config.<abi>.apk` and are loaded by decrypted app
+code. Both are decidable only from logcat — capture:
+install a logcat app (e.g. LogFox/aLogcat) or use
+`adb logcat -c` → open app → `adb logcat -d | grep -iE
+"libexec|UnsatisfiedLink|s.h.e.l.l|DETool|ijm|FATAL|AndroidRuntime"`.
