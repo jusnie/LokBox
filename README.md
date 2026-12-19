@@ -93,3 +93,22 @@ this config is the build policy — released builds also need the
 two-line source/backend wiring in that doc (packed code does not read a
 new asset yet, and the server must return the 720p rendition to free
 accounts) before free users actually play 720p.
+
+## 1080p test result (2026-12-19)
+
+Tested whether 1080p works on this build — **not confirmed**
+([`docs/1080p-test-result.md`](docs/1080p-test-result.md)). Static tests
+in-sandbox: no 1080p/1920 file, text config, quality array, layout or
+drawable tier anywhere; across all 95 locales the HD gate strings say
+**720P** in the default and every translated locale (incl. `zh-rCN`)
+**except `zh-rTW`, which says 1080P** (likely a stale translation —
+correction noted in the investigation doc above); Media3 player is
+present and generic; and the packed binary contains zero references to
+`playback_config`, so even flipping the config to 1080p changes nothing
+in the already-built app (`tested_1080p: false` now recorded in
+`assets/playback_config.json`, with 1080p allowed only *if offered*).
+A live rendition test needs a device + free/VIP accounts (exact protocol
+in the test doc) — domains exist (`gw.vectorlokev.com`,
+`ali-cdn.vue1point.com`, …) but API paths are encrypted in the packed
+code and this sandbox has no device/account/network egress to them.
+720p remains the confirmed tier in this build.
