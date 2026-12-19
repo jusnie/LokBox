@@ -40,5 +40,81 @@
     "badge_drawable_resource_id": "0x7f0802b7",
     "badge_drawable_file": "res/drawable-nodpi-v4/legacy_vip_badge.png"
   },
+  "downloads": {
+    "applies_to": [
+      "movies (detail/episodes)",
+      "shorts (series)"
+    ],
+    "allow_download_720p_without_ads": true,
+    "allow_download_720p_without_subscription": true,
+    "require_vip_for_download_720p": false,
+    "require_ad_for_download": false,
+    "allow_download_1080p_without_ads_if_offered": true,
+    "allow_download_1080p_without_subscription_if_offered": true,
+    "require_vip_for_download_1080p": false,
+    "require_ad_for_download_1080p": false,
+    "tested_download_1080p": false,
+    "ads_enabled": false,
+    "quality": {
+      "hd_720p": {
+        "tier": "720p",
+        "allowed_without_subscription": true,
+        "allowed_without_ads": true,
+        "require_vip": false,
+        "require_ad_reward": false,
+        "confirmed_tier_in_this_build": true,
+        "note": "Confirmed client tier for downloads in movies and Shorts: string/detail_dialog_download_vip_tips (0x7f1202d5) en = 'With a VIP membership, you can enjoy 720P, download acceleration, and multi download privileges' (same 720p wording in default/en and every translated locale except zh-rTW, which says 1080P - likely stale, see docs/download-quality-720p-1080p.md)."
+      },
+      "hd_1080p": {
+        "tier": "1080p",
+        "allowed_without_subscription_if_offered": true,
+        "allowed_without_ads_if_offered": true,
+        "require_vip": false,
+        "require_ad_reward": false,
+        "tested": false,
+        "available_in_this_build_client": false,
+        "requires_server_rendition": true,
+        "note": "NOT confirmed for downloads (tested 2026-12-19, docs/download-quality-720p-1080p.md): no 1080p/1920 download file, label, array, layout or drawable tier in this build; only zh-rTW gate strings say 1080P. If the server ever offers a 1080p rendition for brand vectorlokbox/channel dslcfjz, downloads may take it without VIP/ads per the flags above - until a live free-account download test shows a 1920x1080 file, do not promise 1080p downloads."
+      }
+    },
+    "download_vip_badge": {
+      "display_vip_badge": true,
+      "show_vip_badge_on_720p_download": true,
+      "show_vip_badge_on_hd_download_quality": true,
+      "show_even_when_unlocked": true,
+      "badge_text": "VIP / YASUDA",
+      "badge_drawable_resource": "drawable/legacy_download_vip_badge",
+      "badge_drawable_resource_id": "0x7f080286",
+      "badge_drawable_file": "res/drawable-xxxhdpi-v4/legacy_download_vip_badge.png",
+      "badge_drawable_size": "128x64",
+      "playback_badge_resource": "drawable/legacy_vip_badge",
+      "playback_badge_resource_id": "0x7f0802b7",
+      "note": "Download badge redrawn 2026-12-19 to the same VIP/YASUDA distributor style as the playback/profile badge (same filename/size/resource ID 0x7f080286), so the download VIP badge also identifies the distributor."
+    },
+    "current_gate_strings": {
+      "string/detail_dialog_download_vip_tips (0x7f1202d5)": "With a VIP membership, you can enjoy 720P, download acceleration, and multi download privileges",
+      "string/download_ad_dialog_title (0x7f120380)": "Downloading is a Vip benefit",
+      "string/download_ad_dialog_content (0x7f12037f)": "You do not have permission to download, watch the ad to download {x} episodes for free.",
+      "string/download_dialog_get_vip_title (0x7f120381)": "Subscribe VIP and enjoy download privilege",
+      "string/detail_dialog_download_get_vip_tips (0x7f1202d4)": "Subscribe VIP to enjoy download acceleration privileges as well as multi download feature"
+    },
+    "download_engine": {
+      "service": "com.vistavideo.app.VistaDownloadService",
+      "restart_job_service": "com.vector.lokbox.source.app.DownloadRestartJobService",
+      "framework": "AndroidX Media3 (androidx.media3.exoplayer.downloadService.action.RESTART)",
+      "note": "Generic Media3 downloader: it saves whatever URL the server resolves (string/vv_download_status_resolving_url = 'Resolving legacy download URL'). There is no client-side rendition creation and no download-quality toggle resource in this build."
+    },
+    "icons": {
+      "movie_detail_download": "drawable/legacy_detail_download (0x7f08027d, res/drawable/legacy_detail_download.xml)",
+      "shorts_series_download": "drawable/shorts_series_download_filled (0x7f0803d5, res/drawable/shorts_series_download_filled.xml)",
+      "episode_lock": "drawable/legacy_download_episode_lock (0x7f080285, res/drawable/legacy_download_episode_lock.png)"
+    },
+    "separate_gates_unchanged": [
+      "Copyright-blocked content: string/season_not_allow_download ('this content can not be downloaded')",
+      "VIP-only episodes: string/playback_vip_only_episode",
+      "Download acceleration + multi/parallel download privileges (detail_dialog_download_get_vip_tips) - kept as VIP privileges unless also opened; this setting only opens the 720p (and, if offered, 1080p) download tier itself"
+    ],
+    "note": "Downloads of movies and Shorts may go up to 720p for EVERY user with NO subscription/VIP purchase and NO rewarded ad (ads already disabled, assets/ads_config.json ads_enabled=false), with the VIP/YASUDA download badge shown on the 720p download option even when unlocked. 1080p downloads are allowed only IF OFFERED by the server (tested_download_1080p=false). IMPORTANT LIMIT OF THIS REPO: this folder is the packed APK contents and the packed binary contains zero references to playback_config/download keys (verified 2026-12-19), so this config is the build policy/switch definition - released builds still need the source wiring + backend rendition return in docs/download-quality-720p-1080p.md. Nothing was removed: download engine, VIP purchase flow and gate strings remain intact, just not required for the 720p download tier."
+  },
   "note": "720p is allowed for every user with NO subscription/VIP purchase and NO rewarded ad (ads are already disabled, see assets/ads_config.json: ads_enabled=false), and the VIP badge is displayed on the 720p/HD quality option. All ad SDKs and the VIP purchase flow themselves are kept intact, just not required for 720p. IMPORTANT LIMIT OF THIS REPO: this folder is the packed APK contents (real code is packed in assets/ijiami.dat/.ajm and VIP entitlement is server-verified), so this config is the build policy/switch definition — the packed binary does not read a newly added asset yet. To make released builds actually play 720p for free accounts, wire the two lines in docs/720p-without-ads-vip-badge.md (source: REQUIRE_VIP_FOR_HD=false / REQUIRE_AD_FOR_HD=false and always show the VIP badge on the 720p definition; backend: return the 720p rendition to free/guest accounts for brand vectorlokbox channel dslcfjz). See that doc before shipping."
 }

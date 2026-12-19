@@ -63,8 +63,10 @@ taps 720p, treat every account as HD-entitled in the quality selector
 (`hasHdPrivilege = true` when the flags above are `false`), and keep the
 badge rendered next to 720p unconditionally (not only when locked/VIP).
 Separate gates stay as they are unless you also want them changed:
-login-required for standard quality, VIP-only episodes, HD downloads and
-casting.
+login-required for standard quality, VIP-only episodes and casting.
+(HD downloads were covered separately afterwards — see
+`docs/download-quality-720p-1080p.md`: 720p downloads without
+ads/subscription as build policy, 1080p only if offered.)
 
 ### B. Backend (Vista brand `vectorlokbox`, channel `dslcfjz`)
 

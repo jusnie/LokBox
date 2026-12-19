@@ -124,7 +124,9 @@ Equivalently: treat every account as HD-entitled in the quality picker,
 let the player select the highest returned rendition (up to 1080p if the
 manifest offers it), and drop the purchase-VIP dialogs for quality
 (keep them only where you still want a paywall, e.g. VIP-only episodes or
-HD downloads — those are separate gates:
+HD downloads — those are separate gates (since covered by
+`docs/download-quality-720p-1080p.md`: 720p downloads without
+ads/subscription as build policy, 1080p only if offered):
 `playback_vip_only_episode`, `detail_dialog_download_vip_tips`, casting
 `playback_cast_vip_required`).
 
