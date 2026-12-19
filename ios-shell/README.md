@@ -2,10 +2,19 @@
 
 This tiny shell exists so GitHub Actions can build a real **IPA**
 artifact for LokBox (the repo root itself is packed Android APK
-contents, which cannot be compiled for iOS). The shell loads the
-existing LokBox H5 site (`https://h5.vectorlokev.com`, from the app's
-`vista_network_security_config.xml`) inside a native Capacitor
-WebView — see `capacitor.config.json` (`server.url`).
+contents, which cannot be compiled for iOS). The shell points its
+WebView at the LokBox H5 host (`h5.vectorlokev.com`, from the app's
+`vista_network_security_config.xml`) — see `capacitor.config.json`
+(`server.url`).
+
+> **Verified 2026-12-19: the bare H5 root redirects to a template
+> `/404` page** ("NetMV: Watch Videos & TVs for Free"), and the real
+> H5 entry URL is not in plaintext app resources (encrypted/server-
+> supplied). So this shell as-is shows 404 — it cannot play video
+> until the correct entry URL is supplied and set in
+> `capacitor.config.json`, the IPA is rebuilt, and playback is tested
+> on a real iPhone. See `../docs/ios-xcode-ipa-tools.md` ("Live H5
+> check").
 
 Build (`.github/workflows/build-apk-ipa.yml`, job `ipa`, macOS runner):
 

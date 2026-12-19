@@ -83,6 +83,36 @@ unless you have read every step.
 Not recommended as foundations: random unsigned-builder repos (above),
 Cordova for a new wrapper, MAUI unless the team already lives in .NET.
 
+## Live H5 check — can you actually watch in the IPA shell? (2026-12-19)
+
+**Not with the shell as built.** Tested live from the sandbox:
+
+- `https://h5.vectorlokev.com/` and `/index.html` both redirect to a
+  template **`/404`** page (title: *"NetMV: Watch Videos & TVs for
+  Free"*). The host is alive and listed in the app's
+  `vista_network_security_config.xml` (with `gw.vectorlokev.com`,
+  `ali-cdn.vue1point.com`, `pgc.vue1point.com`,
+  `subtitles.vue1point.com`), but the bare domain root is **not** the
+  player entry — so the current `ios-shell` (`server.url` = bare
+  domain) opens a 404 page in the WebView. Nothing to watch yet.
+- The correct H5 entry URL is **not in plaintext app resources**:
+  no app string name/value contains an `http://`, `h5.` or domain URL
+  (only generic WebView titles/messages); real paths are encrypted in
+  packed `vp_*` strings / supplied by the API at runtime. It cannot be
+  extracted from this repo alone.
+
+What watching in the IPA would take: obtain the real H5 entry URL the
+Android app/API uses (supplier config, or capture the WebView URL from
+the Android app), set it as `server.url` in
+`ios-shell/capacitor.config.json`, rebuild via Actions, sideload the
+(unsigned) IPA on a real iPhone, and verify play/fullscreen/quality
+on-device. In principle WKWebView plays HTML5/HLS streams like mobile
+Safari, so web-player watching should work once the entry exists —
+but DRM (FairPlay), fullscreen/PiP behaviour and login/paywall parity
+inside that H5 build are **untested** (no device or Xcode in this
+sandbox). Until then, the honest status is: IPA *build* proven, IPA
+*watching* not yet.
+
 ## GitHub Actions sketch (for when an iOS source project exists)
 
 Generic unsigned-IPA job on a macOS runner (adapt project/scheme and
