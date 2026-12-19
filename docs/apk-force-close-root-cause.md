@@ -510,4 +510,16 @@ METHOD values. Audits: proto/method order 0 violations, walks
 745→48677 / 52→51495 exact, hashes valid, 53,112 B sha256
 `abcfa2ac…26336c`. Discriminating test: if the native stage now
 passes, C-presence was the missing piece.
+
+## Update 2026-12-19 (16): annotations_directory method_idx remap (v3 r2)
+
+Run 50505085849 (v3 first build): dex2oat `Invalid
+annotations_directory_item` — the directory’s method_annotations[]
+method_idx values had not been remapped through mmap (212 methods
+moved). Fix: rewrite those u32s via mmap in the annotation walk
+(within-class order preserved, so directories stay sorted; audit:
+18 directories, 0 unsorted). Everything else from Update 15
+unchanged; androguard parses output with A present and C intact
+(`i(I)V` native). 53,112 B sha256 `9fe3ee59…a8f903`.
+Emulator verdict pending — same discriminating test as Update 15.
 verdict pending.

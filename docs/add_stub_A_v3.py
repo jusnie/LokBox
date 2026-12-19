@@ -479,7 +479,10 @@ for ci in range(class_defs_size):
         walk_ann_set(u32(aoff))
         fsz, msz = u32(aoff + 4), u32(aoff + 8)
         for k in range(fsz): walk_ann_set(u32(aoff + 16 + k * 8 + 4))
-        for k in range(msz): walk_ann_set(u32(aoff + 16 + (fsz + 0) * 8 + k * 8 + 4))
+        for k in range(msz):
+            mp = aoff + 16 + (fsz + 0) * 8 + k * 8
+            w32(mp, mmap[u32(mp)])  # method_annotations[].method_idx follows resort
+            walk_ann_set(u32(mp + 4))
     svoff = u32(base + 28)
     if svoff:
         sz, p = read_uleb(svoff)
