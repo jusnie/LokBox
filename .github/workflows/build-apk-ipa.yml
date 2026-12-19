@@ -28,19 +28,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install build-tools 35
+      - name: Locate preinstalled Android SDK build-tools
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" "build-tools;35.0.0"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK_DIR=$SDK_DIR"
+          ls "$SDK_DIR/build-tools" || true
+          BT=$(ls -d "$SDK_DIR"/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)
+          BT=${BT%/}
+          if [ -z "$BT" ] || [ ! -x "$BT/apksigner" ]; then
+            echo "::error title=No Android build-tools found::No apksigner under $SDK_DIR/build-tools"
+            exit 1
+          fi
+          echo "BT=$BT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "Using build-tools at $BT"
 
       - name: Repack unsigned APK from repo contents
         run: |
@@ -59,7 +65,7 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android -keypass android \
             -dname "CN=Android Debug,O=LokBox CI,C=PH"
-          BT="$ANDROID_HOME/build-tools/35.0.0"
+          # $BT is set by the "Locate build-tools" step via $GITHUB_ENV
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
           "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
             --key-pass pass:android --out LokBox-repacked.apk aligned.apk
