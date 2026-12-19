@@ -20,7 +20,10 @@ Build (`.github/workflows/build-apk-ipa.yml`, job `ipa`, macOS runner):
 
 ```bash
 npm install
-npx cap add ios     # generates ios/ in CI (gitignored here)
+# ios/ (the generated Xcode project: App.xcodeproj/.xcworkspace, Podfile,
+# sources, Assets.xcassets with our LokBox AppIcon) is COMMITTED in this
+# repo — CI uses it as-is (cap add only as fallback if it is missing):
+#   if [ ! -d ios/App/App.xcodeproj ]; then npx cap add ios; fi
 npx cap sync ios
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
   -sdk iphoneos -derivedDataPath build \

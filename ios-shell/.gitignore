@@ -1,5 +1,9 @@
 node_modules/
-ios/
+ios/App/Pods/
+ios/App/build/
+ios/App/.build/
+ios/**/*.xcworkspace/xcuserdata/
+ios/**/*.xcodeproj/xcuserdata/
 android/
 build/
 Payload/
