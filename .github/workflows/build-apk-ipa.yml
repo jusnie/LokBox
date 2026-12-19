@@ -154,7 +154,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: LokBox-APK-repacked
-          path: apk-under-test
+          path: ${{ github.workspace }}/apk-under-test
 
       - name: Enable KVM (Linux emulator acceleration)
         run: |
@@ -187,7 +187,9 @@ jobs:
             cd "$GITHUB_WORKSPACE" || true
             APK=$(find "$GITHUB_WORKSPACE/apk-under-test" -name '*.apk' 2>/dev/null | head -n 1)
             [ -z "$APK" ] && APK=$(find "$GITHUB_WORKSPACE" -name '*.apk' 2>/dev/null | head -n 1)
-            echo "::warning title=emu-script-diag::pwd=$(pwd) apk=${APK:-NOTFOUND} adb=$(adb --version 2>/dev/null | head -n 1)"
+            [ -z "$APK" ] && APK=$(find /home/runner/work -name '*.apk' 2>/dev/null | head -n 1)
+            [ -z "$APK" ] && APK=$(find . -name '*.apk' 2>/dev/null | head -n 1)
+            echo "::warning title=emu-script-diag::pwd=$(pwd) gw=$GITHUB_WORKSPACE apk=${APK:-NOTFOUND} ls=$(ls -la "$GITHUB_WORKSPACE/apk-under-test" 2>&1 | tr '\n' ';' | cut -c1-300)"
             echo "Installing $APK"
             ls -lh "$APK" || true
             adb devices || true
