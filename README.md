@@ -228,3 +228,18 @@ server-supplied H5 entry URL configured + an on-device test (see the
 ios doc's "Live H5 check").
 PairIP (Play license/integrity) is not version detection and is
 untouched; system Play-services/WebView update strings likewise.
+
+## Fix: "App isn't compatible with your phone" on install (2026-12-19)
+
+The APK is a Play **base split** (`requiredSplitTypes="base__abi,base__density"`,
+`com.android.vending.splits.required=true`), so installing the base
+alone is rejected as incompatible — not an ABI/SDK problem (no `lib/*.so`
+at all, `minSdk 24`, all library/feature requirements optional). Fixed
+in `AndroidManifest.xml` itself (same 61,512 bytes / 313 elements,
+nothing removed): the `requiredSplitTypes` pool string now parses to
+no required splits and `splits.required` is `false`
+(SHA-256 `07e2f3bf…` → `bba1e95b…`; reproducible via
+`docs/patch_manifest_splits.py`). The Actions APK job repacks this
+manifest automatically (and now prints `aapt2 dump badging`) — install
+the artifact fresh (uninstall any Play copy first; CI signature differs).
+Details: [`docs/apk-split-compatibility-fix.md`](docs/apk-split-compatibility-fix.md).
