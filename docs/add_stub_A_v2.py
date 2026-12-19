@@ -155,15 +155,14 @@ tmap = {old: new for new, old in enumerate(order)}
 A_tidx = tmap[victim_tidx]
 print(f"A type {victim_tidx} -> {A_tidx}")
 
-# ---------- write A string_data into victim slot + rewrite string_ids ----------
-v_off = str_off[victim_sidx]
+# ---------- rewrite string_ids (A entry patched after EOF append below) ----------
+# NOTE: victim's old string_data slot is left byte-intact (orphaned): ART's
+# verifier walks the STRING_DATA section sequentially, so the slot must
+# remain one well-formed item; A's string_data is appended at EOF instead.
 blob = enc_uleb(len(A_DESC)) + A_DESC.encode() + b"\x00"
-next_off = min(o for o in str_off if o > v_off)
-assert v_off + len(blob) <= next_off
-d[v_off:v_off + len(blob)] = blob
 new_str_off = [0] * len(strings)
 for i in range(len(strings)):
-    new_str_off[smap[i]] = v_off if i == victim_sidx else str_off[i]
+    new_str_off[smap[i]] = str_off[i]
 for p in range(len(strings)):
     w32(string_ids_off + p * 4, new_str_off[p])
 
@@ -415,25 +414,18 @@ prev = 0
 for midx, acc, co in direct:
     cd += enc_uleb(midx - prev) + enc_uleb(acc) + enc_uleb(co)
     prev = midx
-print(f"A class_data {len(cd)}B vs $2 slot {v_cd_len}B")
-if len(cd) <= v_cd_len:
-    d[victim_class_data_off:victim_class_data_off + v_cd_len] = bytes(cd) + b"\x00" * (v_cd_len - len(cd))
-    A_class_data_off = victim_class_data_off
-else:
-    # append at EOF (pad to 4)
-    while len(d) % 4: d.append(0)
-    A_class_data_off = len(d)
-    d.extend(cd)
-    # bump map count for TYPE_CLASS_DATA_ITEM
-    nm = u32(map_off)
-    for k in range(nm):
-        p = map_off + 4 + k * 12
-        if u32(p) == 0x2000:
-            w32(p + 4, u32(p + 4) + 1)
-            break
+print(f"A class_data {len(cd)}B appended at EOF ($2 slot left intact for sequential map walks)")
+while len(d) % 4: d.append(0)
+A_str_off = len(d)
+d.extend(blob)
+w32(string_ids_off + ins * 4, A_str_off)
+while len(d) % 4: d.append(0)
+A_class_data_off = len(d)
+d.extend(cd)
 w32(vbase + 24, A_class_data_off)
 
 # ---------- header + hashes ----------
+while len(d) % 4: d.append(0)
 w32(32, len(d))
 w32(104, len(d) - data_off)
 d[12:32] = hashlib.sha1(bytes(d[32:])).digest()

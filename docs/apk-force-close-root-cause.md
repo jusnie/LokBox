@@ -416,3 +416,24 @@ androguard parses: A present with al native 0x109, $2 gone, PairIP
 patch intact). Native-frame capture added to the CI report step in
 case the crash persists (frames will name the next stage). Emulator
 verdict pending at time of writing.
+
+## Update 2026-12-19 (11): stub A killed the SIGSEGV; section-walk fix follows
+
+Run 50500434911 (PR #45 dex): the native SIGSEGV is **gone** — no
+fault 0x0, no anonymous-PC tombstone. The process instead died with
+Java `ClassNotFoundException: com.pairip.application.Application`
+because dex2oat rejected the dex: `String data shorter than
+indicated utf16_size 63`. Cause: ART’s verifier walks STRING_DATA
+sequentially, so PR #45’s in-slot overwrite of the victim’s
+string_data desynced the walk. Fix in `add_stub_A_v2.py`: both
+victim slots (string_data, class_data) keep their original bytes;
+A’s string_data + class_data are appended at EOF and reached via
+string_ids/classdef offsets; map counts unchanged (744 strings);
+file padded to a 4-byte multiple (53,144 B, sha256
+`e2fd9d7c…819e26`). Audits: sequential walk = 744 items ending
+exactly at the next section (48677); string/type order and
+superclass+interface-first classdef order 0 violations; header
+hashes valid. The stub-A hypothesis is now strongly supported
+(native stage passed); remaining emulator verdict pending — the
+next failure, if any, will be a Java-stage error, not a native
+crash. On-device arm64 (Spark 20C) tap remains final proof.
