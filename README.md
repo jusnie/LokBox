@@ -278,3 +278,13 @@ installer check (`com.android.vending` required → error dialog →
 `libexec.so`+`libexecmain.so` for the phone ABI** — until then the
 APK still force-closes. Details + extraction steps:
 [`docs/apk-force-close-root-cause.md`](docs/apk-force-close-root-cause.md).
+
+**Update:** the missing packer libs were found on GitHub in another
+iJiami-packed app's extracted APK (`Tiagomc123/YouCine_APK_para_Android`):
+identical shell `N`/`S`/`C` native inventories, ajm-era build
+(SecLLVM 1.7.4.20), correct ELF per ABI. Added at both shell paths —
+`assets/ijm_lib/<abi>/` and `lib/<abi>/` (`libexec.so`+`libexecmain.so`
+× arm64-v8a/armeabi(v7a)/x86/x86_64; local repack simulation passes,
+CI libexec check now green). Donor shell has one extra class (`A`)
+ours lacks, so final proof is the on-device launch test — if it
+still crashes, send logcat (`adb logcat -d | grep -iE "libexec|UnsatisfiedLink|s.h.e.l.l|FATAL"`).
