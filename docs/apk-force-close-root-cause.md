@@ -191,3 +191,44 @@ The arm64-v8a files the Spark 20C actually loads are unchanged
 from PR #21; this change removes ABI-name variance across
 devices. Still requires the on-device launch test (and logcat
 if it still crashes) before claiming the force-close is fixed.
+
+## Update 2026-12-19 (4): boot-blocker BEFORE the shell — appComponentFactory class missing from stub dex
+
+Universal build (PR #22) still crashes straight on open. New
+suspect, verified from files: our manifest declares
+`android:appComponentFactory="androidx.core.app.CoreComponentFactory"`,
+but `classes.dex` contains **no** factory class at all — zero
+`ComponentFactory` strings, no `s.h.e.l.l.A`, no
+`androidx/core/app/CoreComponentFactory` (52 classes audited).
+Packed donor manifests show the expected packed value:
+Tiagomc YouCine `appComponentFactory="s.h.e.l.l.A"` (class `A`
+present in its stub dex, delegating to the original factory
+stored in `A.orignName`); mfcapp likewise `s.h.e.l.l.A`.
+Android instantiates the factory class *before* creating the
+Application (`LoadedApk.makeApplication` →
+`instantiateAppComponentFactory`), so with the class absent
+launch dies instantly — before PairIP, before `S.attachBaseContext`,
+before any `libexec` code. That is consistent with every build
+so far crashing identically regardless of native-lib fixes
+(all of which are downstream of factory instantiation).
+
+Fix (`docs/patch_manifest_factory.py`, same-size binary patch):
+`appComponentFactory` value → `android.app.AppComponentFactory`
+(framework boot-classpath class — the no-`A` iJiami configuration:
+shell Application is created from stub dex, unpack swaps in the
+decrypted dex during `attachBaseContext`, later components load
+through the updated classloader), and
+`extractNativeLibs=false→true` to match the packed-donor profile
+(Tiagomc packed manifest: `"true"`) for the `loadLibrary`
+fallbacks in a sideloaded universal APK. Verified by re-decode:
+factory=`android.app.AppComponentFactory`,
+extractNativeLibs=true, zero remaining `CoreComponentFactory`
+references, manifest still 61,512 B, repack simulation clean.
+
+Caveat unchanged: this removes a *proven* startup blocker that
+precedes every previous fix; whether launch now completes
+through unpacking still needs the on-device test (Spark 20C).
+If it still crashes, the logcat signature will now be past
+factory instantiation and will finally discriminate between
+the remaining suspects (`A`-registration in `libexec`, missing
+app natives from the original split).

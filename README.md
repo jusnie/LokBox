@@ -308,3 +308,18 @@ folders added), with a CI check that fails loudly (annotation) if
 any ABI entry goes missing. No split APK needed. On-device launch
 test still pending — if it still force-closes, logcat steps in the
 root-cause doc apply.
+
+**Update 4 (startup blocker found):** the universal build still
+crashed straight on open. File audit found a blocker *before*
+all previous fixes: the manifest names
+`androidx.core.app.CoreComponentFactory` as `appComponentFactory`,
+but that class (and shell class `A` from donor packed apps) does
+not exist in our stub `classes.dex` — Android instantiates the
+factory before creating the Application, so launch died instantly
+(`ClassNotFoundException`) before shell/PairIP code ever ran;
+donor packed manifests instead use `s.h.e.l.l.A` with `A` present.
+Patched the binary manifest (same size,
+`docs/patch_manifest_factory.py`): factory →
+`android.app.AppComponentFactory` (framework class, no-A shell
+configuration) and `extractNativeLibs=false→true` (packed-donor
+profile). Still needs the on-device tap to prove full launch.
