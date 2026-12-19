@@ -1,0 +1,61 @@
+name: Donor control (TEMP)
+on:
+  workflow_dispatch:
+jobs:
+  donor:
+    name: Donor APK control test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Clone donor repo
+        run: git clone --depth 1 https://github.com/anatiel205/youcine-builder donor
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Build donor APK with vendored apktool
+        working-directory: donor
+        run: java -jar apktool.jar b youcine_decompiled -o youcine_MOD.apk
+      - name: Sign donor APK (uber debug)
+        working-directory: donor
+        run: java -jar uber-apk-signer-1.3.0.jar --apks youcine_MOD.apk; ls -la
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --action=change
+          sudo chmod 666 /dev/kvm || true
+          ls -l /dev/kvm
+      - name: Install and launch donor APK on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
+          disable-animations: true
+          working-directory: ${{ github.workspace }}
+          script: APK=$(find donor -name '*-debugSigned.apk' | head -1); echo "APK=$APK"; adb logcat -c; adb install -r "$APK"; echo INSTALL_DONE; adb shell monkey -p com.world.youcinemobile -c android.intent.category.LAUNCHER 1; sleep 45; adb shell pidof com.world.youcinemobile > "${{ github.workspace }}/donor-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/donor-windows.txt"; adb logcat -d > "${{ github.workspace }}/donor-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/donor-screen.png"; echo TEST_CAPTURE_DONE
+      - name: Report donor verdict
+        if: always()
+        run: |
+          set +e
+          PID=$(cat donor-pid.txt 2>/dev/null | tr -cd '0-9 ')
+          echo "::warning title=donor-pid::pidof-after-45s=[${PID}]"
+          grep -m1 "mCurrentFocus" donor-windows.txt | while IFS= read -r line; do echo "::warning title=donor-focus::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+          grep -m1 -A 40 "Cmdline: com.world.youcinemobile" donor-logcat.txt | grep -E "Cmdline:|signal 11|backtrace:|#[0-9]+ pc|pid:|Cause:" | head -n 12 | while IFS= read -r line; do echo "::error title=donor-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 -A 18 "FATAL EXCEPTION" donor-logcat.txt | head -n 18 | while IFS= read -r line; do echo "::error title=donor-crash::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 "Start proc.*com.world.youcinemobile" donor-logcat.txt | while IFS= read -r line; do echo "::warning title=donor-startproc::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+      - name: Upload donor logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: donor-control-logs
+          path: |
+            donor-logcat.txt
+            donor-screen.png
+            donor-windows.txt

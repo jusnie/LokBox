@@ -636,3 +636,10 @@ a DIFFERENT ijiami generation than the donor APK's real `lib/` binaries
 `bbfb4943…` 618,476 B inside the arm64 dir). DE libs differ likewise.
 Swapped all libexec/libexecmain/DE libs (lib/ + assets/ijm_lib mirrors)
 to the donor `lib/` generation and retesting on x86_64 emulator.
+
+## Update 25 (2026-12-19, swarm): signed.bin exonerated; crash precedes asset verification
+
+- Ours assets/signed.bin+af.bin are 16 B each (since PR #1 import); donors' are ~108-118 KB / 78-83 KB encrypted blobs (shared 32 B prefix between both YouCine builds). Donor signed/af contain no plaintext file hashes.
+- Swarm emulator tests (x86_64): T1 full anatiel matched dat/ajm/signed/af+libexec -> SIGSEGV 0x4a62e; T3 full Tiagomc matched set incl. its libexec/DE -> SIGSEGV 0x391ce fault 0x0; T2 signed/af deleted -> 0x4a62e. Crash offset depends ONLY on libexec generation; assets/signed/af contents irrelevant => crash is before dat decryption/verification, likely cert/integrity binding or early native init deref.
+- On-disk libexec is SecLLVM-encrypted (capstone hits cipher bytes); sections stripped. Donor control workflow (.github/workflows/donor-control.yml, TEMP) builds anatiel tree via its vendored apktool+uber debug sign and boots it on the same emulator: decisive test whether any fresh-signed ijiami repack can boot.
+- Arm64 TCG run 50522298699 died at the 30m job cap (boot never finished). Retry needs timeout-minutes bump / arm runner.
