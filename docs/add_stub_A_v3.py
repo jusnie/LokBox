@@ -396,6 +396,8 @@ for ci, co in iter_methods():
             w16(off + 2, tmap[u16(off + 2)])
 print(f"code remapped + debug zeroed in {ncode} items")
 
+
+
 # ---------- class_data section repack (mmap+fmap; victim item becomes A's) ----------
 def parse_cd_full(cdo):
     p = cdo
@@ -462,6 +464,55 @@ assert A_class_data_off is not None
 assert len(_blob) <= _cd_sec_end - _cd_sec_start, (len(_blob), _cd_sec_end - _cd_sec_start)
 d[_cd_sec_start:_cd_sec_end] = bytes(_blob) + b"\x00" * (_cd_sec_end - _cd_sec_start - len(_blob))
 print(f"class_data section repacked: {len(_items)} items, {len(_blob)}B into {_cd_sec_end - _cd_sec_start}B section")
+
+# ---------- catch-handler type_idx remap via tmap (sleb128, length-preserved) ----------
+def read_sleb(off):
+    r, s, p = 0, 0, off
+    while True:
+        b = d[p]; p += 1; r |= (b & 0x7F) << s; s += 7
+        if b < 0x80: break
+    if b & 0x40: r -= (1 << s)
+    return r, p
+
+def enc_sleb(v):
+    out = bytearray()
+    more = True
+    while more:
+        b = v & 0x7F
+        v >>= 7
+        if (v == 0 and not (b & 0x40)) or (v == -1 and (b & 0x40)):
+            more = False
+        else:
+            b |= 0x80
+        out.append(b)
+    return bytes(out)
+
+nhand = 0
+for ci in range(class_defs_size):
+    _cdo = u32(class_defs_off + ci * 32 + 24)
+    if not _cdo: continue
+    for _midx, _acc, _co in parse_cd_full(_cdo)[2][0] + parse_cd_full(_cdo)[2][1]:
+        if not _co: continue
+        tries = u16(_co + 6)
+        if not tries: continue
+        insns = u32(_co + 12)
+        lb = _co + 16 + 2 * insns + (2 if insns % 2 else 0) + 8 * tries
+        hsz, q = read_uleb(lb)
+        for _ in range(hsz):
+            hsz2, q = read_sleb(q)
+            for _ in range(abs(hsz2)):
+                tv, q2 = read_uleb(q)  # type_idx is uleb128 (size field above is sleb128)
+                assert tv in tmap, (ci, _midx, tv)
+                if uleb_len(tmap[tv]) == uleb_len(tv):
+                    d[q:q2] = enc_uleb(tmap[tv])
+                else:
+                    print(f"WARN catch type {tv}->{tmap[tv]} changes uleb length; left unremapped")
+                q = q2
+                _, q = read_uleb(q)
+                nhand += 1
+            if hsz2 <= 0:
+                _, q = read_uleb(q)
+print(f"catch-handler type indices remapped: {nhand}")
 
 # ---------- annotations + static values ----------
 def enc_value(off):

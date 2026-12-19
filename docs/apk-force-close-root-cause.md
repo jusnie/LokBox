@@ -566,3 +566,21 @@ and re-sort each set’s entries by remapped type_idx in place.
 Audit: all 52 sets now exactly equal sorted single-tmap of pristine
 (0 mismatches); full suite otherwise unchanged/clean. 53,112 B
 sha256 `9be87558…51caa0aa1a`. Emulator verdict pending.
+
+## Update 2026-12-19 (20): catch-handler type_idx remap (v3 r6)
+
+Run 50506996594 (v3 r5): dex passed structural checks but ART marked
+`s.h.e.l.l.S` erroneous (`Rejecting class
+com.pairip.application.Application that attempts to sub-type
+erroneous class s.h.e.l.l.S`; three `Verification error` lines in
+LicenseResponseHelper). Root cause: try/catch handler type indices
+(sleb128 size / uleb128 type_idx in encoded_catch_handler_list) were
+never remapped through tmap — every `catch (Exception)` (type 114)
+became `catch (Enum)` (113), which the verifier rejects. Fix: walk
+every code_item’s handler list and rewrite type_idx via tmap
+(158 pairs; all length-preserved under uleb128). Audit: output
+catch-type multiset exactly equals tmap(pristine); full suite
+(proto/method/field order, walks, hashes, class_data semantics,
+annotation sets/directories) clean. 53,112 B sha256
+`2562268c…722bdb5e7`. Emulator verdict pending — this is the first
+build where S should verify cleanly.
