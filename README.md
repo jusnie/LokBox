@@ -323,3 +323,14 @@ Patched the binary manifest (same size,
 `android.app.AppComponentFactory` (framework class, no-A shell
 configuration) and `extractNativeLibs=false→true` (packed-donor
 profile). Still needs the on-device tap to prove full launch.
+
+**Update 5:** PR #23 build still force-closed on device — failure
+is now past factory instantiation, in shell startup. Donor
+`libexec` expects shell class `s.h.e.l.l.A` (native `al`) which
+ours lacked entirely, so its `JNI_OnLoad` registration could
+fail before any `N` natives register. Added a stub `A` to
+`classes.dex` by repurposing a dead PairIP inner class in place
+(no index shifts; `docs/add_stub_A_repurpose.py`), verified by
+re-parse + raw class_data decode + checksum/signature. Device
+tap still decides; remaining suspects after this are the DETool
+stage / original-split app natives (logcat discriminates).

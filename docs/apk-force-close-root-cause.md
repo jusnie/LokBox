@@ -232,3 +232,47 @@ If it still crashes, the logcat signature will now be past
 factory instantiation and will finally discriminate between
 the remaining suspects (`A`-registration in `libexec`, missing
 app natives from the original split).
+
+## Update 2026-12-19 (5): PR #23 build still FC — stub class A added to dex
+
+User device-tested PR #23 build (factory fix): still
+force-close. That moves the failure past factory instantiation
+into Application/shell startup. Next suspect above is now
+addressed directly: donor `libexec` is built for shells
+containing `s.h.e.l.l.A` with `public static native al(...)`
+(Tiagomc/mfcapp stub dexes both have it; ours had no A), so its
+`JNI_OnLoad` FindClass/RegisterNatives for A can fail the whole
+load before N natives register.
+
+No Java/smali tooling exists in this sandbox (release-asset
+downloads are blocked; androguard's dex writer fails round-trip
+on this dex), so `docs/add_stub_A_repurpose.py` performs a
+same-count surgical edit with **zero index shifts**:
+
+- Victim: dead PairIP inner class `LicenseClient$2` (entry
+  points patched out; never instantiated on live paths).
+  Chosen by simulating ART's lower_bound type search: at its
+  slot, `Ls/h/e/l/l/A;` becomes findable while N/C/S and the
+  PairIP Application remain findable; only by-name search for
+  the dead LicenseClient family may miss (those classes load
+  by index, never by name, on live paths).
+- Its descriptor string is shortened in place to
+  `Ls/h/e/l/l/A;`; its `verifyLicense` method_id slot is
+  renamed in place to the donor A signature
+  `al(ClassLoader, ApplicationInfo, String, String):ClassLoader`
+  and moved to direct methods as `public static native`
+  (0x109, code_off 0) via a rebuilt class_data appended at EOF;
+  class marked ABSTRACT (never instantiated — manifest factory
+  is the framework class from PR #23, so the system never
+  constructs A; it only needs to exist for native registration).
+- Header sizes/checksum/SHA-1 recomputed. Verified three ways:
+  header signature+adler OK; Androguard parses the dex (52
+  classes, A present, $2 gone, N/S/C intact, checkLicense still
+  returns immediately); independent raw class_data decode shows
+  A direct methods `<init>` (original code) + `al` native with
+  the exact donor proto. Repack simulation clean (dex 53,130 B).
+
+Remaining suspects if this still crashes (logcat decides):
+DETool data-decryption stage, or app-native libs that lived in
+the original Play `split_config.arm64_v8a.apk` and are loaded
+by decrypted app code after successful unpack.
