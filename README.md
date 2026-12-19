@@ -258,3 +258,23 @@ repo secrets when set (one-time setup in the doc; ephemeral debug key
 + warning annotation otherwise) and posts the certificate SHA-256 as
 a run annotation. Install fresh artifacts after uninstalling the old
 app once. Details: [`docs/apk-install-fix.md`](docs/apk-install-fix.md).
+
+## Correction: force-close on open — missing packer native libs (2026-12-19)
+
+PR #17/#18 fixed **install only**; on launch the app force-closes.
+Checked from the files (disassembled stub `classes.dex`): launch runs
+PairIP `Application.attachBaseContext` → iJiami shell `s.h.e.l.l.S`,
+which extracts `assets/ijm_lib/<abi>/libexec.so` from the APK and
+`System.load`s it to register native unpacker methods — **but this
+repo/Drive zip contains zero ELF/.so files** (locally reproduced:
+every `ijm_lib` entry missing), so launch dies with
+`UnsatisfiedLinkError` before any UI. Manifest/PNG changes were
+audited and ruled out. Second proven blocker — PairIP's local
+installer check (`com.android.vending` required → error dialog →
+`System.exit`) — is now patched out in `classes.dex`
+(`checkLicense` early-return + callsite NOP, header re-signed;
+`docs/patch_pairip_license_check.py`), and CI now errors loudly if
+`libexec` is absent. **Still needed from a complete APK/split:
+`libexec.so`+`libexecmain.so` for the phone ABI** — until then the
+APK still force-closes. Details + extraction steps:
+[`docs/apk-force-close-root-cause.md`](docs/apk-force-close-root-cause.md).

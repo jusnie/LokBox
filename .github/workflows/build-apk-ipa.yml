@@ -50,6 +50,19 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "Using build-tools at $BT"
 
+      - name: Verify packer native libs present (libexec) or warn loudly
+        run: |
+          found=""
+          for cand in assets/ijm_lib/*/libexec.so lib/*/libexec.so; do
+            [ -f "$cand" ] && found="$cand"
+          done
+          if [ -n "$found" ]; then
+            echo "libexec found: $found"
+            ls -lh lib/*/libexec* assets/ijm_lib/*/libexec* 2>/dev/null || true
+          else
+            echo "::error title=Missing libexec.so - APK will force-close on launch::Neither assets/ijm_lib/<abi>/libexec.so nor lib/<abi>/libexec.so exists in the repo. The iJiami shell (s.h.e.l.l.N) cannot register its native methods (System.load/loadLibrary "exec") without them: UnsatisfiedLinkError at Application.attachBaseContext. Add libexec.so + libexecmain.so for the target ABI (repo lib/<abi>/ or assets/ijm_lib/<abi>/) from a complete base/split APK. See docs/apk-force-close-root-cause.md"
+          fi
+
       - name: Repack unsigned APK from repo contents
         run: |
           zip -r ../unsigned.apk . \
