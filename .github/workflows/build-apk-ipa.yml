@@ -1,0 +1,122 @@
+name: Build APK + IPA
+
+# Manual build (Actions tab -> Build APK + IPA -> Run workflow).
+# - APK job (ubuntu): repacks this repo's Android contents, zipaligns and
+#   signs with a CI-only debug key, uploads the APK as an artifact.
+#   NOTE: fresh CI signature != original Play signature/stamp, so the
+#   packed app's own integrity/license checks may still reject it on a
+#   device. The artifact proves the repack pipeline, not device runtime.
+# - IPA job (macos): builds an UNSIGNED IPA from the Capacitor WebView
+#   shell in ios-shell/ (loads the LokBox H5 site). Unsigned = test /
+#   sideload only. A signed App Store/TestFlight IPA needs an Apple
+#   Developer certificate + provisioning profile as CI secrets.
+# See docs/ios-xcode-ipa-tools.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build repacked signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools 35
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "build-tools;35.0.0"
+
+      - name: Repack unsigned APK from repo contents
+        run: |
+          zip -r ../unsigned.apk . \
+            -x ".git/*" ".github/*" "docs/*" "ios-shell/*" "README.md" \
+               "*.apk" "debug.keystore" ".gitignore" \
+               "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" \
+               "META-INF/SIG-*" "META-INF/MANIFEST.MF"
+          mv ../unsigned.apk .
+          ls -lh unsigned.apk
+          unzip -l unsigned.apk | head -n 25
+
+      - name: Zipalign, sign (CI debug key) and verify
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=LokBox CI,C=PH"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
+            --key-pass pass:android --out LokBox-repacked.apk aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs LokBox-repacked.apk
+          ls -lh LokBox-repacked.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LokBox-APK-repacked
+          path: LokBox-repacked.apk
+          if-no-files-found: error
+
+  ipa:
+    name: Build unsigned IPA (Capacitor shell)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ios-shell/package-lock.json
+
+      - name: Install shell deps and generate iOS project
+        working-directory: ios-shell
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build unsigned .app with Xcode
+        working-directory: ios-shell
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          ls -la build/Build/Products/Release-iphoneos/
+
+      - name: Package unsigned IPA
+        working-directory: ios-shell
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "App bundle: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr LokBox-unsigned.ipa Payload
+          ls -lh LokBox-unsigned.ipa
+          unzip -l LokBox-unsigned.ipa | head -n 30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LokBox-IPA-unsigned
+          path: ios-shell/LokBox-unsigned.ipa
+          if-no-files-found: error

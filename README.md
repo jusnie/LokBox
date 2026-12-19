@@ -207,5 +207,20 @@ with signing material. Signed IPA needs an Apple Developer membership
 LokBox paths, exact commands, a GitHub-Actions macOS snippet, and the
 decision checklist (supplier iOS variant vs Capacitor wrap vs Flutter
 rebuild; signed vs unsigned): [`docs/ios-xcode-ipa-tools.md`](docs/ios-xcode-ipa-tools.md).
+
+## GitHub Actions builds: APK + IPA artifacts (2026-12-19)
+
+`.github/workflows/build-apk-ipa.yml` (manual *Run workflow*) builds
+both versions as downloadable artifacts: **APK** — this repo's Android
+contents repacked, zipaligned and signed with a CI-only debug key
+(`LokBox-APK-repacked`; note the fresh signature differs from the
+original Play stamp, so the packed app's integrity checks may still
+reject it on-device — the artifact proves the repack pipeline) — and
+**IPA** — a macOS-runner build of the tiny Capacitor WebView shell in
+`ios-shell/` (loads `https://h5.vectorlokev.com`; iOS project generated
+in CI, `CODE_SIGNING_ALLOWED=NO`) uploaded as `LokBox-unsigned.ipa`
+(unsigned = test/sideload only; a signed IPA needs Apple Developer
+cert/provisioning as CI secrets). Tool research behind this:
+[`docs/ios-xcode-ipa-tools.md`](docs/ios-xcode-ipa-tools.md).
 PairIP (Play license/integrity) is not version detection and is
 untouched; system Play-services/WebView update strings likewise.

@@ -1,0 +1,9 @@
+{
+  "appId": "com.vector.lokbox",
+  "appName": "LokBox",
+  "webDir": "www",
+  "server": {
+    "url": "https://h5.vectorlokev.com",
+    "cleartext": false
+  }
+}
