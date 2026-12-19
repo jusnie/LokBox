@@ -83,3 +83,37 @@ Confirm on the current build (optional, proves cause #1 on-device):
 **Until `libexec*` is added, the rebuilt APK will still force-close** —
 the PairIP blocker is removed, the native-lib blocker is not fixable
 from the files currently in this repo.
+
+## Update 2026-12-19: donor libs found on GitHub, added + verified statically
+
+The Drive zip and Aptoide copy lack these libs, and no GitHub mirror of
+`com.vector.lokbox` exists — but other iJiami-packed apps decompiled on
+GitHub bundle the same-generation shell libs. Donor chosen:
+`Tiagomc123/YouCine_APK_para_Android` (raw extracted YouCine APK:
+`assets/ijm_lib/<abi>/libexec.so` + `libexecmain.so`, plus
+`assets/ijiami.ajm` like ours). Verification before use:
+
+- Shell inventories compared by disassembly — donor `s.h.e.l.l.N`
+  natives (`al,b2b,l,m,r,ra,sa,x`), `C.i(I)V`, and every `S` method
+  (`a,c,c,g,gET,gST,il,l,ld,sp,attachBaseContext,onCreate`) are
+  **identical** to our stub dex; donor additionally has class `A`
+  (AppComponentFactory) which ours lacks (see residual risk).
+- ELF per folder: arm64-v8a = AArch64 636,696 B
+  (`512180fa…7bae`), armeabi = ARM32 435,600 B (`813ef57f…8cfd`),
+  x86 = 556,824 B (`db40145f…9bd4`), x86_64 = 667,144 B
+  (`7ad636af…7f89`); `libexecmain.so` siblings likewise correct.
+  Strings show `ijiami SecLLVM compiler 1.7.4.20` + `ijiami.dat`.
+- Installed at BOTH shell paths: `assets/ijm_lib/<abi>/` (primary
+  extraction in `S.c`) and `lib/<abi>/` (`loadLibrary("exec")`
+  fallback; armeabi folder files reused as `armeabi-v7a`).
+- Local workflow simulation: repack zip now has all entries
+  (`S.c` getEntry finds every ABI), `.so` stored uncompressed,
+  `testzip` clean, 1,816 entries.
+
+Residual risk (needs the on-device tap to settle): donor shell has
+the extra class `A`; if its `libexec` hard-registers natives for `A`
+at `JNI_OnLoad`, load could still fail — class-name strings are
+encrypted in the SecLLVM build, so this is not decidable statically.
+If launch still crashes, send `adb logcat` (command above) and we
+fall back to the exact donor-generation hunt (e.g. `boemekeld/mfcapp`
+pre-ajm set, also verified identical `N`/`S`/`C`).
