@@ -72,3 +72,24 @@ to select HD (and 1080p if the server offers it), bypass the VIP check in
 the source project's playback quality logic **and** make sure the backend
 returns HD renditions to non-VIP accounts. Upload the source project (or
 backend channel access) and it can be flipped directly.
+
+## 720p without ads/subscription + VIP badge display (2026-12-19)
+
+720p is now allowed for every user with **no subscription and no rewarded
+ad**, with the **VIP badge displayed on the 720p/HD quality option** —
+see `assets/playback_config.json`
+(`allow_720p_without_ads: true`, `allow_720p_without_subscription: true`,
+`require_vip_for_720p: false`, `require_ad_for_720p: false`,
+`vip_badge.show_vip_badge_on_720p: true`). Ads stay disabled
+(`assets/ads_config.json`) and nothing was removed — ad SDKs, VIP
+purchase flow and badge resources
+(`string/playback_definition_badge_vip` "VIP",
+`drawable/legacy_vip_badge`) all remain; the badge is shown even though
+720p is unlocked. Details, the Compose/source wiring snippet and the
+backend check are in
+[`docs/720p-without-ads-vip-badge.md`](docs/720p-without-ads-vip-badge.md).
+Note the honest limit stated there: this folder is the packed APK, so
+this config is the build policy — released builds also need the
+two-line source/backend wiring in that doc (packed code does not read a
+new asset yet, and the server must return the 720p rendition to free
+accounts) before free users actually play 720p.

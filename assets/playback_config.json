@@ -1,0 +1,29 @@
+{
+  "allow_720p_without_ads": true,
+  "allow_720p_without_subscription": true,
+  "require_vip_for_720p": false,
+  "require_ad_for_720p": false,
+  "ads_enabled": false,
+  "quality": {
+    "hd_720p": {
+      "allowed_without_subscription": true,
+      "allowed_without_ads": true,
+      "require_vip": false,
+      "require_ad_reward": false,
+      "tier": "720p"
+    }
+  },
+  "vip_badge": {
+    "display_vip_badge": true,
+    "show_vip_badge_on_720p": true,
+    "show_vip_badge_on_hd_quality": true,
+    "show_even_when_unlocked": true,
+    "badge_text": "VIP",
+    "badge_text_resource": "string/playback_definition_badge_vip",
+    "badge_text_resource_id": "0x7f12070d",
+    "badge_drawable_resource": "drawable/legacy_vip_badge",
+    "badge_drawable_resource_id": "0x7f0802b7",
+    "badge_drawable_file": "res/drawable-nodpi-v4/legacy_vip_badge.png"
+  },
+  "note": "720p is allowed for every user with NO subscription/VIP purchase and NO rewarded ad (ads are already disabled, see assets/ads_config.json: ads_enabled=false), and the VIP badge is displayed on the 720p/HD quality option. All ad SDKs and the VIP purchase flow themselves are kept intact, just not required for 720p. IMPORTANT LIMIT OF THIS REPO: this folder is the packed APK contents (real code is packed in assets/ijiami.dat/.ajm and VIP entitlement is server-verified), so this config is the build policy/switch definition — the packed binary does not read a newly added asset yet. To make released builds actually play 720p for free accounts, wire the two lines in docs/720p-without-ads-vip-badge.md (source: REQUIRE_VIP_FOR_HD=false / REQUIRE_AD_FOR_HD=false and always show the VIP badge on the 720p definition; backend: return the 720p rendition to free/guest accounts for brand vectorlokbox channel dslcfjz). See that doc before shipping."
+}
