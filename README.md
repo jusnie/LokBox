@@ -352,3 +352,13 @@ never sorted by type_idx (shell `S` first). Both are now fixed in place
 (stub `A` dropped for now; next staged question is whether donor libexec
 needs it at JNI_OnLoad) and the 52 class_def records sorted. Audit shows
 0 ordering violations; emulator retest decides the next stage.
+
+**Update 9 (verifier verdict — superclass-first rule):** with
+`pm compile -m verify` in the loop, ART stated the exact rejection:
+`Invalid class definition ordering: class with type idx '45' defined
+before superclass with type idx '155'`. ART 13 requires class_defs in
+superclass-before-subclass order (the pristine ijiami order); sorting
+by type_idx broke it and ART evidently does not binary-search
+class_defs. Reverted to pristine order + PairIP patch (the PR #19 dex,
+sha `f68ea917…`); string-order fix stands. Full-stack emulator retest
+running — next stage (if any) will be named in logcat.
