@@ -99,6 +99,11 @@ jobs:
         run: |
           npm install
           npx cap add ios
+          echo "=== apply LokBox AppIcon (from Android launcher asset in this repo) ==="
+          APPICON_DEST="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$APPICON_DEST"
+          cp -R ios-assets/AppIcon.appiconset/. "$APPICON_DEST"/
+          ls "$APPICON_DEST"
           npx cap sync ios
 
       - name: Build unsigned .app with Xcode

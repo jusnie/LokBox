@@ -38,3 +38,11 @@ Limits, honestly:
   native Android shell (offline downloads, casting, PiP, custom
   player). The ranked alternatives (supplier iOS variant, Flutter
   rebuild) are compared in `../docs/ios-xcode-ipa-tools.md`.
+
+App icon: `ios-assets/AppIcon.appiconset/` is generated from the
+Android launcher asset in this repo
+(`res/mipmap-xxxhdpi-v4/ic_launcher.png` — the purple LOKBOX artwork,
+192×192, fully opaque). CI copies it over the generated project's
+AppIcon set, so the IPA home-screen icon matches the APK icon. No
+shell UI or `capacitor.config.json` changes were made for this
+rebuild — same shell, same H5 entry caveat as above.
