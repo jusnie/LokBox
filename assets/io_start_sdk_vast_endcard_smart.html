@@ -1,0 +1,62 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html, body {
+            background-color: black;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #ad-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        iframe {
+            border: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #click-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 999;
+            cursor: pointer;
+        }</style></head><body onclick="performClick()"><div id="ad-wrapper"><div id="click-overlay"></div></div><script> var _0cxm$head=["##[ijm]DsdDlHgHxLUdvscz##d9d1"],_0cxm$={e:function(a,b){return a*b},b:function(a,b){return a===b},h:360,g:0,f:function(a,b){return a+b},i:480,d:function(a,b){return b<a},c:function(a,b){return a/b}};const vastDataPlaceholder=['%%_start_io_vast_data_placeholder_%%'];const vastData=_0cxm$.b(typeof vastDataPlaceholder[_0cxm$.g],'object')?vastDataPlaceholder[_0cxm$.g]:{width:_0cxm$.h,height:_0cxm$.i,resource:"<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAwAQMAAABDiUpWAAAABlBMVEX///8AAABVwtN+AAAATUlEQVQY02OgEyjg/wEm/wDJH/z/QCQfPwMD4x8+9gYGxjt8zA0MzPfAZB+IZO8Hk/9BJP//PqAaPuY+oHo55vNAvTKM5/+AyR8MtAYAfY0W6ir59HIAAAAASUVORK5CYII=' />"};let adIframe=null;const wrapper=document.getElementById('ad-wrapper');function updateLayout(){if(!wrapper)return;const screenW=window.innerWidth;const screenH=window.innerHeight;const adRatio=_0cxm$.c(vastData.width,vastData.height);const screenRatio=_0cxm$.c(screenW,screenH);let finalW,finalH;if(_0cxm$.d(screenRatio,adRatio)){finalH=screenH;finalW=_0cxm$.e(screenH,adRatio)}else{finalW=screenW;finalH=_0cxm$.c(screenW,adRatio)}wrapper.style.width=_0cxm$.f(Math.floor(finalW),'px');wrapper.style.height=_0cxm$.f(Math.floor(finalH),'px');if(adIframe){adIframe.style.width='100%';adIframe.style.height='100%'}}function initAd(){adIframe=document.createElement('iframe');adIframe.scrolling='no';adIframe.setAttribute('sandbox','allow-scripts allow-forms allow-popups');const safeResource=vastData.resource.replace(/`/g,'\\`');adIframe.srcdoc=`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <style>
+                    html, body {
+                        margin: 0; padding: 0; width: 100%; height: 100%;
+                        overflow: hidden; display: flex;
+                        justify-content: center; align-items: center;
+                        background: transparent;
+                    }
+
+                    img, video, canvas, svg {
+                        width: 100% !important;
+                        height: 100% !important;
+                        object-fit: contain;
+                        display: block;
+                    }
+
+                    body > * {
+                        max-width: 100%;
+                        max-height: 100%;
+                    }
+                </style>
+            </head>
+            <body>${safeResource}</body>
+            </html>
+        `;updateLayout();wrapper.insertBefore(adIframe,document.getElementById('click-overlay'))}function performClick(){window.location.href='startappad://vastClick'}window.onload=initAd;window.addEventListener('resize',updateLayout);</script></body></html>

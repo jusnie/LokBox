@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@layout/tt_*,@layout/notification_*,@layout/tp_inner_*,@id/tp_inner_*,@anim/tt_*,@drawable/tt_*,@drawable/tp_inner_*,@string/tt_*,@string/ad*,@string/star_*,@color/tt_*,@dimen/tt_*,@integer/tt_*,@style/tt_*,@style/Theme.Dialog.TT_*,@style/quick_*,@style/EditTextStyle*,@attr/tt_*,@layout/mbridge_*,@drawable/mbridge_*,@string/mbridge_*,@color/mbridge_*,@dimen/mbridge_*,@style/mbridge_*,@id/mbridge_*,@anim/mbridge_*,@attr/mbridge_*" />
