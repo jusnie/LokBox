@@ -387,3 +387,32 @@ build's dex). Combined with PR #20–#23 (donor libexec + DE libs +
 universal ABIs + framework factory), this is the first time the full
 stack is emulator-tested; expect it to pass Application instantiation
 and reveal the next stage (libexec/DETool) in logcat if it still dies.
+
+## Update 2026-12-19 (10): dex loads; native SIGSEGV in unpacked shell code — stub A restored properly
+
+Update-9 stack on emulator (runs 50497375679+): dex verification
+passes (both dexopts complete), Application instantiates, then the
+process dies ~1 s in with **SIGSEGV fault addr 0x0, “Cause: null
+pointer dereference”, PC in an anonymous mapping** (ijiami unpacked
+code), restarts, dies again. Prime suspect: donor `libexec` does
+`FindClass("s.h.e.l.l.A")` → null (stub factory class dropped from
+our dex long ago) and dereferences the null jclass/JNIEnv result
+unchecked inside its unpacked payload. PR #24’s A attempt fixed the
+class but broke string order; PR #34 removed A again.
+
+Proper fix (`docs/add_stub_A_v2.py` + `docs/order_classdefs.py`):
+full spec-compliant dex surgery — A’s descriptor string moved to its
+correct sorted slot (207→298, written into $2’s old string_data
+slot), $2’s type moved to its correct type_ids position (82→152),
+**every** string/type reference remapped (structures, code operands
+via a format-accurate instruction walker validated against all 223
+code items, annotations, static values), debug_info pointers zeroed,
+$2’s classdef repurposed as A (superclass Stub kept; class_data =
+crafted `<init>()V` calling `Stub.<init>` + native `al` renamed from
+`verifyLicense` method_id 181 with proto46), and classdefs
+topologically ordered superclass+interfaces-first (0 violations).
+Same size 53,112 B; audits clean (string/type order 0, hashes OK,
+androguard parses: A present with al native 0x109, $2 gone, PairIP
+patch intact). Native-frame capture added to the CI report step in
+case the crash persists (frames will name the next stage). Emulator
+verdict pending at time of writing.

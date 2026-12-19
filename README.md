@@ -362,3 +362,15 @@ by type_idx broke it and ART evidently does not binary-search
 class_defs. Reverted to pristine order + PairIP patch (the PR #19 dex,
 sha `f68ea917…`); string-order fix stands. Full-stack emulator retest
 running — next stage (if any) will be named in logcat.
+
+**Update 10 (native SIGSEGV → stub A restored correctly):** with
+ordering fixed, the dex verifies and Application instantiates, but
+the process SIGSEGVs ~1 s in (fault 0x0, PC in anonymous unpacked
+shell code) — consistent with donor libexec dereferencing a null
+`FindClass("s.h.e.l.l.A")` result. `docs/add_stub_A_v2.py` now does
+the full spec-compliant surgery PR #24 shortcut: A’s string/type
+moved to their correct sorted slots with every string/type reference
+remapped (structures, code operands, annotations), debug pointers
+zeroed, $2’s classdef rebuilt as A (`<init>` + native `al`), and
+classdefs topologically ordered. CI gains native-frame capture.
+Emulator verdict next; on-device (arm64) tap remains final proof.
