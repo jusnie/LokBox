@@ -471,4 +471,25 @@ native `i` (0x109) renames to `al` proto46; class_data 16 B fits
 A’s encoding exactly (rem=0, no dummies, map counts unchanged
 744/51). Audits: walks 744→48677 and 51→51495 exact, superclass
 Stub, hashes valid, 53,112 B sha256 `b4d7d844…d6524`. Emulator
+
+## Update 2026-12-19 (14): dex2oat passes; SIGSEGV persists in unpacked payload
+
+Run 50503856715 (C-victim dex): **dex file verification passes** —
+dexopt proceeds to class verification. Two findings: (1) a warning
+that crafted `A.<init>` had “invalid arg count (0)” — the 35c
+invoke-direct unit0 had count/first-reg nibbles swapped (0x0170 →
+0x1070; original C.<init> bytes confirm); fixed. (2) The process
+still SIGSEGVs ~1.5 s in (fault 0x0, PC in anonymous unpacked
+mapping) — so stub-A presence alone is not sufficient for donor
+libexec. Signature comparison vs donor dex: our S/N/C are
+identical to donor’s; donor A additionally has 6 fields
+(acf/orignACF/orignAppName/orignName/packageName/
+supportInstantiateClassLoader) and 9 more methods
+(ga/ls/getACF/instantiate*), all self-contained (no Java callers
+outside A itself in either dex; our C has zero Java references, so
+repurposing it is call-site-safe). Suspect now: libexec’s payload
+looks up A members beyond <init>/al (GetMethodID/GetFieldID → null
+→ deref), or expects AppComponentFactory superclass. CI tombstone
+capture widened (Cmdline/signal/backtrace) for the next run to
+localize. <init> fix shipped with this update; verdict pending.
 verdict pending.

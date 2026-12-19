@@ -219,7 +219,7 @@ jobs:
           FSIGL=$(grep -m1 "Fatal signal" emulator-logcat.txt 2>/dev/null | cut -c1-140)
           echo "::warning title=emu-alive::pid=${PIDC:-EMPTY} fsig=${FSIG:-NA} focus=${FOCUS:-NONE} displayed=${DISP:-NONE} startproc=${SPROC:-NONE} fatalsignal=${FSIGL:-NONE}"
           if [ -f emulator-logcat.txt ]; then
-            grep -E "F DEBUG.*#[0-9]+ pc" emulator-logcat.txt | head -n 40 | while IFS= read -r line; do
+            grep -E "F DEBUG.*(Cmdline:|signal 11|backtrace:|#[0-9]+ pc)" emulator-logcat.txt | head -n 8 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=emu-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-350)"
             done || true
             grep -m1 -A 30 "FATAL EXCEPTION" emulator-logcat.txt | head -n 30 | while IFS= read -r line; do
