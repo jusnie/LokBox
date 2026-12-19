@@ -553,3 +553,16 @@ A present + C/N natives intact. 53,112 B sha256 `fb410572…51f69f5abca87`
 (full: `fb4105729bc226873120d8fde8d9b9815856178102d8c68b00751f69f5abca87`).
 Emulator verdict pending — first build expected to pass full
 verification with C.i intact.
+
+## Update 2026-12-19 (19): annotation dedupe + set re-sort (v3 r5)
+
+Run 50506497866 (v3 r4): dex2oat `Out-of-order entry types: 61 then
+60`. Root cause: annotation_set_item entries must remain sorted by
+type_idx after tmap (82→152 breaks it in 6 sets), and shared
+annotation items were being re-remapped on every visit (values
+drifted repeatedly — same bug class as type_lists). Fix: dedupe
+enc_annotation by item offset, dedupe walk_ann_set by set offset,
+and re-sort each set’s entries by remapped type_idx in place.
+Audit: all 52 sets now exactly equal sorted single-tmap of pristine
+(0 mismatches); full suite otherwise unchanged/clean. 53,112 B
+sha256 `9be87558…51caa0aa1a`. Emulator verdict pending.
