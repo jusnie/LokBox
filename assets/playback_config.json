@@ -116,5 +116,84 @@
     ],
     "note": "Downloads of movies and Shorts may go up to 720p for EVERY user with NO subscription/VIP purchase and NO rewarded ad (ads already disabled, assets/ads_config.json ads_enabled=false), with the VIP/YASUDA download badge shown on the 720p download option even when unlocked. 1080p downloads are allowed only IF OFFERED by the server (tested_download_1080p=false). IMPORTANT LIMIT OF THIS REPO: this folder is the packed APK contents and the packed binary contains zero references to playback_config/download keys (verified 2026-12-19), so this config is the build policy/switch definition - released builds still need the source wiring + backend rendition return in docs/download-quality-720p-1080p.md. Nothing was removed: download engine, VIP purchase flow and gate strings remain intact, just not required for the 720p download tier."
   },
+  "shorts": {
+    "unlock_all_shorts": true,
+    "allow_all_shorts_without_subscription": true,
+    "allow_all_shorts_without_ads": true,
+    "allow_all_shorts_without_payment": true,
+    "allow_all_shorts_without_login": true,
+    "allow_any_shorts_episode_without_sequential_unlock": true,
+    "require_vip_for_shorts": false,
+    "require_ad_reward_for_shorts_unlock": false,
+    "require_payment_for_shorts_episodes": false,
+    "require_login_for_shorts": false,
+    "require_sequential_unlock_for_shorts": false,
+    "allow_shorts_720p_without_ads": true,
+    "allow_shorts_720p_without_subscription": true,
+    "require_vip_for_shorts_hd": false,
+    "require_ad_for_shorts_hd": false,
+    "allow_shorts_1080p_without_ads_if_offered": true,
+    "allow_shorts_1080p_without_subscription_if_offered": true,
+    "tested_shorts_1080p": false,
+    "ads_enabled": false,
+    "quality": {
+      "hd_720p": {
+        "tier": "720p",
+        "allowed_without_subscription": true,
+        "allowed_without_ads": true,
+        "require_vip": false,
+        "require_ad_reward": false,
+        "confirmed_tier_in_this_build": true,
+        "note": "Shorts quality strings say HD generically (shorts_quality_vip_required = 'Purchase VIP to watch in HD.'); 720p is the confirmed HD tier in this build from the playback_hd_* strings (default/en and all translated locales except zh-rTW)."
+      },
+      "hd_1080p": {
+        "tier": "1080p",
+        "allowed_without_subscription_if_offered": true,
+        "allowed_without_ads_if_offered": true,
+        "require_vip": false,
+        "require_ad_reward": false,
+        "tested": false,
+        "available_in_this_build_client": false,
+        "requires_server_rendition": true,
+        "note": "NOT confirmed for Shorts: no Shorts string in any locale mentions 1080p or 720p (verified 2026-12-19, all 96 locale configs); 1080p Shorts only if the server offers a 1080p rendition."
+      }
+    },
+    "vip_badge": {
+      "display_vip_badge": true,
+      "show_vip_badge_on_shorts_hd": true,
+      "show_even_when_unlocked": true,
+      "badge_text": "VIP",
+      "badge_text_resource": "string/playback_definition_badge_vip",
+      "badge_text_resource_id": "0x7f12070d",
+      "crown_drawable_resource": "drawable/$shorts_vip_gold_crown__0",
+      "crown_drawable_resource_id": "0x7f080002",
+      "crown_drawable_file": "res/drawable-anydpi-v24/$shorts_vip_gold_crown__0.xml",
+      "playback_badge_drawable_resource": "drawable/legacy_vip_badge",
+      "playback_badge_drawable_resource_id": "0x7f0802b7"
+    },
+    "current_gate_strings": {
+      "string/shorts_access_rules_per_episode (0x7f1209fc)": "Access rules are applied per episode",
+      "string/shorts_episode_locked (0x7f120a24)": "Episode locked",
+      "string/shorts_unlock_episode (0x7f120a72)": "Unlock episode",
+      "string/shorts_watch_ad_to_unlock (0x7f120a7d)": "Watch ad to unlock",
+      "string/shorts_ad_or_paid_unlock (0x7f1209ff)": "Ad or paid unlock",
+      "string/shorts_rewarded_ad_incomplete (0x7f120a58)": "Watch the full ad to unlock this episode",
+      "string/shorts_rewarded_ad_unavailable (0x7f120a59)": "Rewarded ad unavailable",
+      "string/shorts_ad_unlock_limit_reached (0x7f120a04)": "Today's ad unlock limit has been reached.",
+      "string/shorts_paid_episodes (0x7f120a3f)": "Paid episodes",
+      "string/shorts_unlock_previous_episode_first (0x7f120a76)": "Unlock episode %1$d first to continue in order.",
+      "string/shorts_quality_vip_required (0x7f120a4a)": "Purchase VIP to watch in HD.",
+      "string/shorts_quality_login_required (0x7f120a49)": "Sign in to watch in standard quality.",
+      "string/shorts_sign_in_to_continue (0x7f120a63)": "Sign in to continue"
+    },
+    "access_modes_covered": [
+      "Ad-unlock episodes (watch rewarded ad, incl. daily ad-unlock count/limit)",
+      "Paid episodes (coin balance, single/all price, auto-unlock)",
+      "VIP-access lock (shorts_get_vip_access / unlock_tons_of_shorts)",
+      "Sequential lock (unlock previous episode first)",
+      "Login-required standard quality / sign-in-to-continue for Shorts playback"
+    ],
+    "note": "ALL Shorts are unlocked for every user (guest/free/VIP alike): any episode plays directly with NO subscription, NO rewarded ad, NO coin payment, NO login and NO sequential-order requirement; Shorts HD/720p likewise needs no VIP/ad (1080p only if offered). Ads are already disabled in this build (assets/ads_config.json ads_enabled=false, manifest components off), so the watch-ad-to-unlock path cannot complete here - released builds must BYPASS the unlock branch entirely, not rely on rewarded ads. Nothing was removed: Shorts player, purchase/auto-unlock flow and gate strings remain intact, just not required. Content availability is unchanged (coming soon / not available / no episodes are catalog facts, not paywall), and this section covers Shorts playback access+quality (account actions like like/save keep whatever sign-in their source code requires). IMPORTANT LIMIT OF THIS REPO: packed APK contents; packed binary has zero references to playback_config/shorts keys (verified 2026-12-19) and per-episode access is server-decided (shorts_access_rules_per_episode), so released builds still need the source wiring + backend return in docs/shorts-unlocked.md."
+  },
   "note": "720p is allowed for every user with NO subscription/VIP purchase and NO rewarded ad (ads are already disabled, see assets/ads_config.json: ads_enabled=false), and the VIP badge is displayed on the 720p/HD quality option. All ad SDKs and the VIP purchase flow themselves are kept intact, just not required for 720p. IMPORTANT LIMIT OF THIS REPO: this folder is the packed APK contents (real code is packed in assets/ijiami.dat/.ajm and VIP entitlement is server-verified), so this config is the build policy/switch definition — the packed binary does not read a newly added asset yet. To make released builds actually play 720p for free accounts, wire the two lines in docs/720p-without-ads-vip-badge.md (source: REQUIRE_VIP_FOR_HD=false / REQUIRE_AD_FOR_HD=false and always show the VIP badge on the 720p definition; backend: return the 720p rendition to free/guest accounts for brand vectorlokbox channel dslcfjz). See that doc before shipping."
 }
