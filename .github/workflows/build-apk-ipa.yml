@@ -182,35 +182,8 @@ jobs:
           disable-linux-hw-accel: false
           emulator-boot-timeout: 900
           disable-animations: true
-          script: |
-            cat > "$GITHUB_WORKSPACE/run_test.sh" << 'EMU_EOF'
-              set +e
-              cd "$GITHUB_WORKSPACE" || true
-              APK=$(find "$GITHUB_WORKSPACE/apk-under-test" -name '*.apk' 2>/dev/null | head -n 1)
-              [ -z "$APK" ] && APK=$(find "$GITHUB_WORKSPACE" -name '*.apk' 2>/dev/null | head -n 1)
-              [ -z "$APK" ] && APK=$(find /home/runner/work -name '*.apk' 2>/dev/null | head -n 1)
-              [ -z "$APK" ] && APK=$(find . -name '*.apk' 2>/dev/null | head -n 1)
-              echo "::warning title=emu-script-diag::pwd=$(pwd) gw=$GITHUB_WORKSPACE apk=${APK:-NOTFOUND} ls=$(ls -la "$GITHUB_WORKSPACE/apk-under-test" 2>&1 | tr '\n' ';' | cut -c1-300)"
-              echo "Installing $APK"
-              ls -lh "$APK" || true
-              adb devices || true
-              adb install -r "$APK" || true
-              adb logcat -c || true
-              adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity || true
-              sleep 45
-              PID=$(adb shell pidof com.vector.lokbox || true)
-              echo "LOKBOX_PID=${PID:-DEAD}"
-              adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/activities.txt" 2>&1 || true
-              adb shell dumpsys window windows > "$GITHUB_WORKSPACE/windows.txt" 2>&1 || true
-              adb logcat -d > "$GITHUB_WORKSPACE/emulator-logcat.txt"
-              adb exec-out screencap -p > "$GITHUB_WORKSPACE/emulator-screen.png" || true
-              echo "===== filtered logcat ====="
-              grep -E "FATAL EXCEPTION|AndroidRuntime|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError|Unable to instantiate|libexec|s\.h\.e\.l\.l|DETool|ijm|pairip" "$GITHUB_WORKSPACE/emulator-logcat.txt" | head -n 150 || true
-              echo "===== pidof check ====="
-              adb shell pidof com.vector.lokbox || echo "PROCESS DEAD"
-              exit 0
-            EMU_EOF
-            bash "$GITHUB_WORKSPACE/run_test.sh"
+          working-directory: ${{ github.workspace }}/apk-under-test
+          script: adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb logcat -c; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; adb shell pidof com.vector.lokbox; echo PIDOF_DONE
       - name: Report emulator verdict + filtered logcat
         if: always()
         run: |
