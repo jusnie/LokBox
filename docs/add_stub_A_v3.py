@@ -215,6 +215,7 @@ for i in range(proto_ids_size):
 
 for i in range(field_ids_size):
     base = field_ids_off + i * 8
+    w16(base, tmap[u16(base)])  # class_idx is a type index: must follow tmap
     w16(base + 2, tmap[u16(base + 2)])
     w32(base + 4, smap[u32(base + 4)])
 
