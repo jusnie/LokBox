@@ -210,8 +210,17 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           if [ -f emulator-logcat.txt ]; then
-            EXC=$(grep -m1 -A2 "FATAL EXCEPTION" emulator-logcat.txt | tr '\n' ' ' | cut -c1-400)
-            [ -n "$EXC" ] && echo "::error title=App crashed on emulator launch::$EXC" || true
+            grep -m1 -A 30 "FATAL EXCEPTION" emulator-logcat.txt | head -n 30 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=emu-crash::$line"
+            done || true
+            PLN=$(grep -m1 "Didn't find class" emulator-logcat.txt | cut -c1-900)
+            [ -n "$PLN" ] && echo "::warning title=emu-notfound-line::$PLN" || true
+          fi
+          APK=$(find "$GITHUB_WORKSPACE/apk-under-test" -name '*.apk' 2>/dev/null | head -n 1)
+          if [ -n "$APK" ]; then
+            echo "::warning title=apk-dex-list::$(unzip -l "$APK" | grep -E 'classes.*\.dex' | tr '\n' ';' | cut -c1-400)"
+            echo "::warning title=apk-dex-sha::$(unzip -p "$APK" classes.dex 2>/dev/null | sha256sum | cut -c1-64)"
+            echo "::warning title=repo-dex-sha::$(sha256sum classes.dex | cut -c1-64)"
           fi
 
       - name: Upload emulator logcat + screenshot
