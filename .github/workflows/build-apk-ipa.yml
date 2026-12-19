@@ -183,7 +183,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           working-directory: ${{ github.workspace }}/apk-under-test
-          script: adb logcat -c; adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb shell cmd package compile -f -m verify com.vector.lokbox; echo COMPILE_DONE; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; adb shell pidof com.vector.lokbox; echo PIDOF_DONE
+          script: adb logcat -c; adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb shell cmd package compile -f -m verify com.vector.lokbox; echo COMPILE_DONE; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb shell dumpsys package com.vector.lokbox > "${{ github.workspace }}/package-dump.txt"; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; adb shell pidof com.vector.lokbox; echo PIDOF_DONE
       - name: Report emulator verdict + filtered logcat
         if: always()
         run: |
@@ -213,9 +213,14 @@ jobs:
             grep -m1 -A 30 "FATAL EXCEPTION" emulator-logcat.txt | head -n 30 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=emu-crash::$line"
             done || true
-            grep -iE "dex2oat|dexfile|verif" emulator-logcat.txt | head -n 25 | while IFS= read -r line; do
+            grep -iE "dex2oat|dexfile|verif|dexopt|base\.odex" emulator-logcat.txt | grep -vE "dex2oat64: /apex|Mismatch between|Known variants|Unexpected CPU|consentverifier|--compiler-filter|--class-loader-context" | head -n 30 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::warning title=emu-verify::$line"
             done || true
+            if [ -f package-dump.txt ]; then
+              grep -E "primaryCpuAbi|secondaryCpuAbi|codePath|versionName|targetSdk|minSdk|extractNativeLibs|DexOpt|compile" package-dump.txt | head -n 5 | while IFS= read -r line; do
+                [ -n "$line" ] && echo "::warning title=pkg-dump::$line"
+              done || true
+            fi
             PLN=$(grep -m1 "Didn't find class" emulator-logcat.txt | cut -c1-900)
             [ -n "$PLN" ] && echo "::warning title=emu-notfound-line::$PLN" || true
           fi
