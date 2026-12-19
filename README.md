@@ -187,5 +187,25 @@ builds therefore still need the documented source skip (never show the
 must-update dialog) + backend setting (channel `dslcfjz` minimum
 supported version ≤ 4 / check off, keep accepting `api:154`) — see
 [`docs/version-detection-disabled.md`](docs/version-detection-disabled.md).
+
+## Separate IPA (iOS) version via Xcode — tools found (2026-12-19)
+
+Goal: ship **2 versions — APK (existing, unchanged) + IPA (new)**.
+There is no APK→IPA converter: an IPA compiles from iOS/cross-platform
+source in Xcode (Mac / `macos` runner / cloud), and this repo is packed
+Android contents with no iOS source. Verified on GitHub 2026-12-19 —
+**Flutter** (181,715★, `flutter build ipa`), **Capacitor** (17,311★,
+`cap add ios` → Xcode Archive; same web code also makes the APK —
+fastest self-build by wrapping the existing H5 surface
+`h5.vectorlokev.com`), **React Native** (127,160★) + **Expo EAS CLI**
+(1,409★, cloud IPA builds, no Mac needed), **fastlane** (42,670★,
+archive/sign/upload automation), **XcodeGen** (9,040★); .NET MAUI and
+Cordova iOS listed but not recommended here. Small 0-star "unsigned IPA
+builder" Actions templates exist — reference only, don't trust them
+with signing material. Signed IPA needs an Apple Developer membership
++ certificate/provisioning; unsigned IPA is test/sideload-only. Ranked
+LokBox paths, exact commands, a GitHub-Actions macOS snippet, and the
+decision checklist (supplier iOS variant vs Capacitor wrap vs Flutter
+rebuild; signed vs unsigned): [`docs/ios-xcode-ipa-tools.md`](docs/ios-xcode-ipa-tools.md).
 PairIP (Play license/integrity) is not version detection and is
 untouched; system Play-services/WebView update strings likewise.
