@@ -183,7 +183,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           working-directory: ${{ github.workspace }}/apk-under-test
-          script: adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb logcat -c; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; adb shell pidof com.vector.lokbox; echo PIDOF_DONE
+          script: adb logcat -c; adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb shell cmd package compile -f -m verify com.vector.lokbox; echo COMPILE_DONE; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; adb shell pidof com.vector.lokbox; echo PIDOF_DONE
       - name: Report emulator verdict + filtered logcat
         if: always()
         run: |
@@ -212,6 +212,9 @@ jobs:
           if [ -f emulator-logcat.txt ]; then
             grep -m1 -A 30 "FATAL EXCEPTION" emulator-logcat.txt | head -n 30 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=emu-crash::$line"
+            done || true
+            grep -iE "dex2oat|dexfile|verif" emulator-logcat.txt | head -n 25 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::warning title=emu-verify::$line"
             done || true
             PLN=$(grep -m1 "Didn't find class" emulator-logcat.txt | cut -c1-900)
             [ -n "$PLN" ] && echo "::warning title=emu-notfound-line::$PLN" || true
