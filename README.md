@@ -298,3 +298,13 @@ copied. Now added from the same donor (ELF verified, repack
 simulation clean). Remaining suspects if it still crashes: donor
 `A`-class registration, or app natives from the original Play split
 — both need logcat to prove (see root-cause doc).
+
+**Update 3 (universal build):** for the Tecno Spark 20C (Helio G36,
+64-bit `arm64-v8a`, Android 13) the APK is now explicitly universal —
+one file containing `libexec{,main}.so` + `libijmDataEncryption.so`
+for arm64-v8a/armeabi/armeabi-v7a/x86/x86_64 at both shell paths
+(`assets/ijm_lib/<abi>/`, `lib/<abi>/`; armeabi-v7a/armeabi alias
+folders added), with a CI check that fails loudly (annotation) if
+any ABI entry goes missing. No split APK needed. On-device launch
+test still pending — if it still force-closes, logcat steps in the
+root-cause doc apply.

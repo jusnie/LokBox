@@ -62,6 +62,19 @@ jobs:
           else
             echo "::error title=Missing libexec.so - APK will force-close on launch::Neither assets/ijm_lib/<abi>/libexec.so nor lib/<abi>/libexec.so exists in the repo. The iJiami shell (s.h.e.l.l.N) cannot register its native methods (System.load/loadLibrary "exec") without them: UnsatisfiedLinkError at Application.attachBaseContext. Add libexec.so + libexecmain.so for the target ABI (repo lib/<abi>/ or assets/ijm_lib/<abi>/) from a complete base/split APK. See docs/apk-force-close-root-cause.md"
           fi
+          # Universal-APK check: every ABI name the shell (S.ld/S.a) or
+          # the Android installer can request, at both shell paths,
+          # plus the DETool data-encryption libs at assets root and
+          # in lib/<abi>/ (loadLibrary fallback location).
+          for abi in arm64-v8a armeabi armeabi-v7a x86 x86_64; do
+            for f in assets/ijm_lib/$abi/libexec.so assets/ijm_lib/$abi/libexecmain.so lib/$abi/libexec.so lib/$abi/libexecmain.so; do
+              [ -f "$f" ] || echo "::error title=Universal APK missing $f::Expected $f in the universal (all-ABI) build"
+            done
+          done
+          for f in assets/libijmDataEncryption.so assets/libijmDataEncryption_arm64.so assets/libijmDataEncryption_x86.so assets/libijmDataEncryption_x86_64.so lib/arm64-v8a/libijmDataEncryption.so lib/armeabi-v7a/libijmDataEncryption.so lib/armeabi/libijmDataEncryption.so lib/x86/libijmDataEncryption.so lib/x86_64/libijmDataEncryption.so; do
+            [ -f "$f" ] || echo "::error title=Missing DE lib $f::DETool.loadDEso (S.sp) needs the libijmDataEncryption set"
+          done
+          echo "Universal ABI check done: arm64-v8a / armeabi / armeabi-v7a / x86 / x86_64"
 
       - name: Repack unsigned APK from repo contents
         run: |
