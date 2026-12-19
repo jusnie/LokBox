@@ -163,3 +163,31 @@ code. Both are decidable only from logcat — capture:
 install a logcat app (e.g. LogFox/aLogcat) or use
 `adb logcat -c` → open app → `adb logcat -d | grep -iE
 "libexec|UnsatisfiedLink|s.h.e.l.l|DETool|ijm|FATAL|AndroidRuntime"`.
+
+## Update 2026-12-19 (3): universal (all-ABI) build for Tecno Spark 20C
+
+User's phone: Tecno Spark 20C — MediaTek Helio G36, 64-bit
+Cortex-A53 (primary ABI `arm64-v8a`, Android 13/API 33). The APK
+was already single-file all-ABI; hardened it to cover every ABI
+name either path can request, so no split/ABI variant is needed:
+
+- `assets/ijm_lib/armeabi-v7a/` added (alias of `armeabi/` —
+  `S.a()` can return `ro.product.cpu.abi` = `armeabi-v7a`, while
+  `S.ld()` returns `armeabi`).
+- `lib/armeabi/` added (alias of `lib/armeabi-v7a/` — installer /
+  `loadLibrary` armeabi fallback).
+- `libijmDataEncryption.so` also placed in each `lib/<abi>/`
+  (correct-architecture file per ABI) as the standard
+  `loadLibrary("ijmDataEncryption")` fallback location, in
+  addition to the evidenced assets-root extraction.
+- CI verify step now checks every `assets/ijm_lib/<abi>/` +
+  `lib/<abi>/` libexec pair (arm64-v8a/armeabi/armeabi-v7a/x86/
+  x86_64) and every DE lib location — missing entries raise a
+  `::error` annotation.
+- Local simulation: YAML valid, universal check `missing=0`,
+  repack clean (1,831 entries, all `.so` stored).
+
+The arm64-v8a files the Spark 20C actually loads are unchanged
+from PR #21; this change removes ABI-name variance across
+devices. Still requires the on-device launch test (and logcat
+if it still crashes) before claiming the force-close is fixed.
