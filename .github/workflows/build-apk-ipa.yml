@@ -156,6 +156,13 @@ jobs:
           name: LokBox-APK-repacked
           path: apk-under-test
 
+      - name: Enable KVM (Linux emulator acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --action=change
+          ls -l /dev/kvm
+
       - name: Install and launch APK on emulator, capture logcat
         uses: reactivecircus/android-emulator-runner@v1
         with:
