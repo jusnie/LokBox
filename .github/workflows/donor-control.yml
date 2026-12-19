@@ -30,8 +30,8 @@ jobs:
   test:
     name: Donor APK control test (arm64)
     needs: build
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - name: Download donor APK
         uses: actions/download-artifact@v4
@@ -47,12 +47,12 @@ jobs:
       - name: Install and launch donor APK on arm64 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
-          target: google_apis
+          api-level: 28
+          target: default
           arch: arm64-v8a
           profile: pixel_6
           cores: 4
-          emulator-boot-timeout: 1800
+          emulator-boot-timeout: 3600
           emulator-options: -no-accel -no-window -gpu swiftshader_indirect -no-boot-animation -no-snapshot-save
           disable-animations: true
           working-directory: ${{ github.workspace }}
