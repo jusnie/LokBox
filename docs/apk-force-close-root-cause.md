@@ -276,3 +276,22 @@ Remaining suspects if this still crashes (logcat decides):
 DETool data-decryption stage, or app-native libs that lived in
 the original Play `split_config.arm64_v8a.apk` and are loaded
 by decrypted app code after successful unpack.
+
+## Update 2026-12-19 (6): CI emulator smoke test added
+
+User has no adb/Shizuku (and this sandbox has no Java/adb/
+emulator), so an `emulator-test` job was added to
+`.github/workflows/build-apk-ipa.yml`, gated by the
+`emulator_test` workflow_dispatch input (default false). When
+enabled it downloads the just-built `LokBox-APK-repacked`
+artifact, boots an API 33 `x86_64` google_apis emulator
+(`reactivecircus/android-emulator-runner`), installs the APK,
+launches `com.vistavideo.app.MainActivity`, waits 30 s, then
+captures pidof/dumpsys/logcat/screenshot, writes the verdict +
+filtered logcat to the run summary (with a `::error`
+annotation carrying the crash line), and uploads an
+`emulator-logcat` artifact. Dispatch with:
+`gh workflow run build-apk-ipa.yml --ref main -f emulator_test=true`.
+Caveat: emulator is x86_64 (Spark 20C is arm64) and iJiami may
+behave differently under emulation — treat it as a fast
+pre-screen, with the on-device tap as final proof.
