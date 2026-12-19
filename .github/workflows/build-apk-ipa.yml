@@ -147,8 +147,8 @@ jobs:
     name: Emulator smoke test (API 33, x86_64)
     needs: apk
     if: ${{ inputs.emulator_test }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
     steps:
       - name: Download APK artifact from this run
         uses: actions/download-artifact@v4
@@ -158,29 +158,24 @@ jobs:
 
       - name: Enable KVM (Linux emulator acceleration)
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --action=change
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules || true
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --action=change || true
           sudo chmod 666 /dev/kvm || true
-          {
-            echo "### KVM check"
-            ls -l /dev/kvm || true
-            id || true
-            test -w /dev/kvm && echo "KVM writable: YES" || echo "KVM writable: NO"
-            grep -m1 -E "vmx|svm" /proc/cpuinfo || echo "no vmx/svm flag found"
-          } >> "$GITHUB_STEP_SUMMARY"
-          ls -l /dev/kvm
+          ls -l /dev/kvm || echo "no /dev/kvm present"
+          test -w /dev/kvm && echo "::warning title=kvm-status::KVM writable YES" || echo "::warning title=kvm-status::KVM writable NO"
+          true
 
       - name: Install and launch APK on emulator, capture logcat
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_6
           cores: 4
           disable-linux-hw-accel: false
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           disable-animations: true
           working-directory: ${{ github.workspace }}/apk-under-test
           script: adb logcat -c; adb install -r LokBox-repacked.apk; echo INSTALL_DONE; adb shell cmd package compile -f -m verify com.vector.lokbox; echo COMPILE_DONE; adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity; sleep 45; adb shell dumpsys activity activities > "${{ github.workspace }}/activities.txt"; adb shell dumpsys window windows > "${{ github.workspace }}/windows.txt"; adb shell dumpsys package com.vector.lokbox > "${{ github.workspace }}/package-dump.txt"; adb shell pidof com.vector.lokbox > "${{ github.workspace }}/pid.txt"; echo PID_CAPTURED; adb logcat -d > "${{ github.workspace }}/emulator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/emulator-screen.png"; echo TEST_CAPTURE_DONE; echo PIDOF_DONE
