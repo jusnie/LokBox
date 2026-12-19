@@ -495,7 +495,12 @@ def enc_value(off):
         d[off:off + nbytes] = nv.to_bytes(nbytes, "little")
     return off + nbytes
 
+_ann_end = {}
 def enc_annotation(off):
+    # annotation items are shared across sets: remap each exactly once
+    if off in _ann_end:
+        return _ann_end[off]
+    _start = off
     tidx, off2 = read_uleb(off)
     assert uleb_len(tmap[tidx]) == uleb_len(tidx)
     d[off:off2] = enc_uleb(tmap[tidx])
@@ -507,13 +512,25 @@ def enc_annotation(off):
         assert uleb_len(smap[nv]) == uleb_len(nv)
         d[noff:noff + uleb_len(nv)] = enc_uleb(smap[nv])
         off = enc_value(off)
+    _ann_end[_start] = off
     return off
 
+_seen_annsets = set()
 def walk_ann_set(off):
-    if off == 0: return
+    if off == 0 or off in _seen_annsets: return
+    _seen_annsets.add(off)
+    entries = []
     for k in range(u32(off)):
         ioff = u32(off + 4 + k * 4)
-        if ioff: enc_annotation(ioff + 1)
+        if ioff:
+            enc_annotation(ioff + 1)
+            t, _ = read_uleb(ioff + 1)
+            entries.append((t, ioff))
+        else:
+            entries.append((0, 0))
+    entries.sort(key=lambda e: e[0])  # sets must stay sorted by type_idx
+    for k, (t, ioff) in enumerate(entries):
+        w32(off + 4 + k * 4, ioff)
 
 for ci in range(class_defs_size):
     base = class_defs_off + ci * 32
