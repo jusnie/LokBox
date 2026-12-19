@@ -492,4 +492,22 @@ looks up A members beyond <init>/al (GetMethodID/GetFieldID → null
 → deref), or expects AppComponentFactory superclass. CI tombstone
 capture widened (Cmdline/signal/backtrace) for the next run to
 localize. <init> fix shipped with this update; verdict pending.
+
+## Update 2026-12-19 (15): $2 victim repaired (double-remap bug) + method resort; C restored
+
+Run 50504467855 (C-victim, <init> fixed): dex2oat fully clean, still
+SIGSEGV fault 0x0 in the anonymous payload. New hypothesis: donor
+libexec needs **both** A (`al`) and C (native `i(I)V`) — the
+C-victim build deleted `C.i`. Also found the true root cause of the
+$2 builds’ proto failure: v2 remapped shared type_lists once per
+referencing proto (43 sharings), corrupting 39 protos’ parameter
+lists; ART’s proto sort key is (return_type, parameters). v3
+(`docs/add_stub_A_v3.py`): victim back to $2 (C intact — `<init>` +
+`i(I)V` native verified), deduped type_list remap, method_ids
+re-sorted (212 moved) with mmap applied to code invoke operands,
+class_data indices (all lengths preserved), and annotation/static
+METHOD values. Audits: proto/method order 0 violations, walks
+745→48677 / 52→51495 exact, hashes valid, 53,112 B sha256
+`abcfa2ac…26336c`. Discriminating test: if the native stage now
+passes, C-presence was the missing piece.
 verdict pending.
