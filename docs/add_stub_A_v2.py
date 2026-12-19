@@ -426,7 +426,7 @@ assert old_init_code_off is not None
 # $2 direct methods in orig order: [<init> delta..., verifyLicense...]; v_methods are (access, code_off) in file order
 assert old_init_code_off is not None
 init_slot_len = 16 + 2 * u16(old_init_code_off + 12)
-new_insns = [0x0170, ctor_mid, 0x0000, 0x000E]
+new_insns = [0x1070, ctor_mid, 0x0000, 0x000E]  # 35c: (count<<12)|(first_reg<<8)|op
 new_insns += [0x0000] * ((init_slot_len - 16) // 2 - 4)
 init_code_bytes = struct.pack("<HHHHII", 1, 1, 1, 0, 0, len(new_insns)) + struct.pack("<" + "H" * len(new_insns), *new_insns)
 print(f"$2 <init> code @{old_init_code_off} slot {init_slot_len}B, new needs {len(init_code_bytes)}B")
