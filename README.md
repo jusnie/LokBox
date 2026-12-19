@@ -20,3 +20,38 @@ with no files left out, and verified byte-for-byte (SHA-256) against the zip.
 > buildable Android Studio source project — there are no `.java`/`.kt`/Gradle
 > sources in it. Every file that was in the zip is present here as-is;
 > ownership notice: see `Yasuda.txt`.
+
+## Ads disabled — `ads_enabled = false` (2026-12-19)
+
+Ads are **off, but nothing was removed** — every ad SDK, declaration, layout,
+asset, key and permission is still in the app, just disabled:
+
+- `assets/ads_config.json` → `"ads_enabled": false`
+- `AndroidManifest.xml` (binary) → `android:enabled="false"` on **52 ad
+  components** (44 activities, 4 services, 3 providers, 1 receiver), so
+  Android will not start them and their auto-init providers will not run:
+  Google Mobile Ads/AdMob (1 activity), Pangle/ByteDance (19 activities),
+  Bigo Ads (10 activities + provider), Mintegral/mbridge (4 activities +
+  service + provider + receiver), StartApp (3 activities + 2 services),
+  InMobi (2 activities), Unity Ads (1 activity + service), Vungle
+  (1 activity + provider), TradPlus/TP ADX (3 activities).
+  StartApp's `RETURN_ADS_ENABLED` meta-data was already `false` — kept as-is.
+- Unity Ads auto-init: the `AdsSdkInitializer` meta-data entry inside
+  `InitializationProvider` is kept, but its value was changed from
+  `androidx.startup` to `""`, so AndroidX Startup skips Unity Ads init.
+- The app's own components (MainActivity, playback/download/cast services,
+  billing, credentials, UCrop, PairIP license check, etc.) are untouched,
+  and the manifest still has the same 313 elements — zero removed.
+- Audit trail for the binary manifest change:
+  `docs/androidmanifest-ads-disabled.diff` (decoded before/after).
+
+To re-enable ads: drop the `android:enabled="false"` attributes (or set
+`true`), restore the Unity meta-data value to `androidx.startup`, and set
+`ads_enabled` back to `true` in `assets/ads_config.json`.
+
+> Source-level note: this repo is the packed APK contents (see above), so
+> the switch lives in the manifest/config. In the real source project,
+> guard every ad call with the same flag so no SDK init/load/show is even
+> attempted, e.g. `object AdsConfig { const val ADS_ENABLED = false }` and
+> `if (!AdsConfig.ADS_ENABLED) return` before any ad init/load/show call.
+> Repacking/re-signing is required to install a rebuilt APK from this folder.

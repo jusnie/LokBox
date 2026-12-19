@@ -1,0 +1,198 @@
+--- a/AndroidManifest.xml (decoded, before)
++++ b/AndroidManifest.xml (decoded, ads disabled)
+@@ -103,7 +103,7 @@
+   <permission ns0:name="com.vector.lokbox.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" ns0:protectionLevel="0x00000002" />
+   <uses-permission ns0:name="com.vector.lokbox.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+   <application ns0:theme="@7F130157" ns0:label="LOKBOX - Drama and Short" ns0:icon="@7F0F0000" ns0:name="com.pairip.application.Application" ns0:allowBackup="false" ns0:hardwareAccelerated="true" ns0:largeHeap="true" ns0:supportsRtl="true" ns0:extractNativeLibs="false" ns0:fullBackupContent="@7F150003" ns0:networkSecurityConfig="@7F150008" ns0:roundIcon="@7F0F0001" ns0:appComponentFactory="androidx.core.app.CoreComponentFactory" ns0:dataExtractionRules="@7F150005">
+-    <receiver ns0:name="com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver" ns0:exported="false">
++    <receiver ns0:name="com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver" ns0:exported="false" ns0:enabled="false">
+       <intent-filter>
+         <action ns0:name="android.net.conn.CONNECTIVITY_CHANGE" />
+       </intent-filter>
+@@ -189,23 +189,23 @@
+     <activity ns0:theme="@7F13014D" ns0:name="com.yalantis.ucrop.UCropActivity" ns0:exported="false" />
+     <receiver ns0:name="com.google.android.gms.cast.framework.media.MediaIntentReceiver" ns0:exported="false" />
+     <service ns0:name="com.google.android.gms.cast.framework.ReconnectionService" ns0:exported="false" />
+-    <activity ns0:theme="@7F13014F" ns0:name="com.google.android.libraries.ads.mobile.sdk.common.AdActivity" ns0:exported="false" ns0:configChanges="0x00000FB0" />
++    <activity ns0:theme="@7F13014F" ns0:name="com.google.android.libraries.ads.mobile.sdk.common.AdActivity" ns0:exported="false" ns0:configChanges="0x00000FB0" ns0:enabled="false" />
+     <activity ns0:theme="@7F130151" ns0:name="com.google.android.play.core.hsdp.service.HsdpShimActivity" ns0:exported="false" ns0:excludeFromRecents="true" ns0:launchMode="1" ns0:configChanges="0x000005A0" />
+     <service ns0:name="androidx.credentials.playservices.CredentialProviderMetadataHolder" ns0:enabled="true" ns0:exported="false">
+       <meta-data ns0:name="androidx.credentials.CREDENTIAL_PROVIDER_KEY" ns0:value="androidx.credentials.playservices.CredentialProviderPlayServicesImpl" />
+     </service>
+     <activity ns0:theme="@7F130150" ns0:name="androidx.credentials.playservices.controllers.identityauth.HiddenActivity" ns0:enabled="true" ns0:exported="false" ns0:configChanges="0x000005A0" ns0:fitsSystemWindows="true" />
+     <activity ns0:theme="@7F130150" ns0:name="androidx.credentials.playservices.controllers.identitycredentials.IdentityCredentialApiHiddenActivity" ns0:enabled="true" ns0:exported="false" ns0:configChanges="0x000005A0" ns0:fitsSystemWindows="true" />
+-    <activity ns0:theme="@android:01030006" ns0:name="com.inmobi.ads.rendering.InMobiAdActivity" ns0:configChanges="0x40000FB4" ns0:hardwareAccelerated="true" />
+-    <activity ns0:theme="@android:01030010" ns0:name="com.inmobi.ads.rendering.InMobiInAppBrowserActivity" ns0:configChanges="0x40000FB4" ns0:hardwareAccelerated="true" />
++    <activity ns0:theme="@android:01030006" ns0:name="com.inmobi.ads.rendering.InMobiAdActivity" ns0:configChanges="0x40000FB4" ns0:hardwareAccelerated="true" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030010" ns0:name="com.inmobi.ads.rendering.InMobiInAppBrowserActivity" ns0:configChanges="0x40000FB4" ns0:hardwareAccelerated="true" ns0:enabled="false" />
+     <meta-data ns0:name="com.google.android.play.billingclient.version" ns0:value="9.1.0" />
+     <activity ns0:theme="@android:01030010" ns0:name="com.android.billingclient.api.ProxyBillingActivity" ns0:exported="false" ns0:configChanges="0x000005B0" />
+     <activity ns0:theme="@android:01030010" ns0:name="com.android.billingclient.api.ProxyBillingActivityV2" ns0:exported="false" ns0:configChanges="0x000005B0" />
+-    <activity ns0:theme="@android:01030007" ns0:name="com.unity3d.ads.adplayer.FullScreenWebViewDisplay" ns0:exported="false" ns0:configChanges="0x40000FFF" ns0:hardwareAccelerated="true" ns0:enableOnBackInvokedCallback="false" />
+-    <service ns0:name="com.unity3d.ads.adplayer.AdTaskRemovalDetectionService" ns0:exported="false" ns0:stopWithTask="false" />
++    <activity ns0:theme="@android:01030007" ns0:name="com.unity3d.ads.adplayer.FullScreenWebViewDisplay" ns0:exported="false" ns0:configChanges="0x40000FFF" ns0:hardwareAccelerated="true" ns0:enableOnBackInvokedCallback="false" ns0:enabled="false" />
++    <service ns0:name="com.unity3d.ads.adplayer.AdTaskRemovalDetectionService" ns0:exported="false" ns0:stopWithTask="false" ns0:enabled="false" />
+     <provider ns0:name="androidx.startup.InitializationProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.androidx-startup">
+       <meta-data ns0:name="androidx.lifecycle.ProcessLifecycleInitializer" ns0:value="androidx.startup" />
+-      <meta-data ns0:name="com.unity3d.services.core.configuration.AdsSdkInitializer" ns0:value="androidx.startup" />
++      <meta-data ns0:name="com.unity3d.services.core.configuration.AdsSdkInitializer" ns0:value="" />
+       <meta-data ns0:name="androidx.work.WorkManagerInitializer" ns0:value="androidx.startup" />
+       <meta-data ns0:name="androidx.emoji2.text.EmojiCompatInitializer" ns0:value="androidx.startup" />
+       <meta-data ns0:name="androidx.profileinstaller.ProfileInstallerInitializer" ns0:value="androidx.startup" />
+@@ -251,11 +251,11 @@
+       <meta-data ns0:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar" ns0:value="com.google.firebase.components.ComponentRegistrar" />
+       <meta-data ns0:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar" ns0:value="com.google.firebase.components.ComponentRegistrar" />
+     </service>
+-    <activity ns0:theme="@android:0103000F" ns0:name="com.startapp.sdk.adsbase.consent.ConsentActivity" ns0:configChanges="0x000005A0" />
+-    <activity ns0:theme="@android:01030005" ns0:name="com.startapp.sdk.ads.list3d.List3DActivity" />
+-    <activity ns0:theme="@android:0103000F" ns0:name="com.startapp.sdk.ads.interstitials.OverlayActivity" ns0:configChanges="0x000005A0" />
+-    <service ns0:name="com.startapp.sdk.cachedservice.BackgroundService" />
+-    <service ns0:name="com.startapp.sdk.jobs.SchedulerService" ns0:permission="android.permission.BIND_JOB_SERVICE" />
++    <activity ns0:theme="@android:0103000F" ns0:name="com.startapp.sdk.adsbase.consent.ConsentActivity" ns0:configChanges="0x000005A0" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030005" ns0:name="com.startapp.sdk.ads.list3d.List3DActivity" ns0:enabled="false" />
++    <activity ns0:theme="@android:0103000F" ns0:name="com.startapp.sdk.ads.interstitials.OverlayActivity" ns0:configChanges="0x000005A0" ns0:enabled="false" />
++    <service ns0:name="com.startapp.sdk.cachedservice.BackgroundService" ns0:enabled="false" />
++    <service ns0:name="com.startapp.sdk.jobs.SchedulerService" ns0:permission="android.permission.BIND_JOB_SERVICE" ns0:enabled="false" />
+     <receiver ns0:name="com.google.android.gms.measurement.AppMeasurementReceiver" ns0:enabled="true" ns0:exported="false" />
+     <service ns0:name="com.google.android.gms.measurement.AppMeasurementService" ns0:enabled="true" ns0:exported="false" />
+     <service ns0:name="com.google.android.gms.measurement.AppMeasurementJobService" ns0:permission="android.permission.BIND_JOB_SERVICE" ns0:enabled="true" ns0:exported="false" />
+@@ -265,61 +265,61 @@
+     <service ns0:name="androidx.room.MultiInstanceInvalidationService" ns0:exported="false" ns0:directBootAware="true" />
+     <meta-data ns0:name="com.bytedance.sdk.pangle.version" ns0:value="8.4.0.5" />
+     <uses-library ns0:name="com.amazon.privacypass" ns0:required="false" />
+-    <activity ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTCeilingLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTCeilingLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.IABLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.IABLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTPlayableLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTPlayableLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTVideoLandingPageLink2Activity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTVideoLandingPageLink2Activity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryLandingPageActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C3" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@android:01030010" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTDelegateActivity" ns0:multiprocess="true" ns0:launchMode="0">
++    <activity ns0:theme="@android:01030010" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTDelegateActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C5" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTWebsiteActivity" ns0:multiprocess="true" ns0:launchMode="0">
++    <activity ns0:theme="@7F1301C5" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTWebsiteActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301BB" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301BB" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301BC" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdTransActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301BC" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdTransActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTRewardVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTRewardVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.TTRewardWebActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.TTRewardWebActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.TTFullWebActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.TTFullWebActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTRewardExpressVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTRewardExpressVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenExpressVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenExpressVideoActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTDynamicLinkActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTDynamicLinkActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+-    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAdActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0">
++    <activity ns0:theme="@7F1301C2" ns0:name="com.bytedance.sdk.openadsdk.activity.single.TTAdActivity" ns0:multiprocess="true" ns0:launchMode="0" ns0:configChanges="0x000004A0" ns0:enabled="false">
+       <property ns0:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" ns0:value="true" />
+     </activity>
+     <receiver ns0:name="androidx.profileinstaller.ProfileInstallReceiver" ns0:permission="android.permission.DUMP" ns0:enabled="true" ns0:exported="true" ns0:directBootAware="false">
+@@ -338,36 +338,36 @@
+     </receiver>
+     <uses-library ns0:name="android.ext.adservices" ns0:required="false" />
+     <meta-data ns0:name="com.google.android.gms.version" ns0:value="@7F0B0007" />
+-    <activity ns0:theme="@android:01030007" ns0:name="com.vungle.ads.internal.ui.VungleActivity" ns0:launchMode="1" ns0:configChanges="0x00000FA0" ns0:hardwareAccelerated="true" />
+-    <provider ns0:name="com.vungle.ads.VungleProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.vungle-provider" ns0:initOrder="102" />
++    <activity ns0:theme="@android:01030007" ns0:name="com.vungle.ads.internal.ui.VungleActivity" ns0:launchMode="1" ns0:configChanges="0x00000FA0" ns0:hardwareAccelerated="true" ns0:enabled="false" />
++    <provider ns0:name="com.vungle.ads.VungleProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.vungle-provider" ns0:initOrder="102" ns0:enabled="false" />
+     <uses-library ns0:name="android.test.runner" ns0:required="false" />
+     <provider ns0:name="com.squareup.picasso.PicassoProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.com.squareup.picasso" />
+     <service ns0:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" ns0:exported="false">
+       <meta-data ns0:name="backend:com.google.android.datatransport.cct.CctBackendFactory" ns0:value="cct" />
+     </service>
+-    <activity ns0:theme="@android:01030006" ns0:name="com.tp.adx.sdk.ui.InnerActivity" ns0:exported="false" ns0:configChanges="0x000004A0" />
++    <activity ns0:theme="@android:01030006" ns0:name="com.tp.adx.sdk.ui.InnerActivity" ns0:exported="false" ns0:configChanges="0x000004A0" ns0:enabled="false" />
+     <provider ns0:name="com.aliyun.sls.android.producer.provider.SLSContentProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.sls_provider" />
+     <service ns0:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" ns0:permission="android.permission.BIND_JOB_SERVICE" ns0:exported="false" />
+     <receiver ns0:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" ns0:exported="false" />
+-    <activity ns0:theme="@android:01030011" ns0:name="com.tradplus.ads.mgr.interstitial.views.InterNativeActivity" ns0:exported="false" ns0:launchMode="2" ns0:configChanges="0x000004A0" />
+-    <activity ns0:theme="@android:0103000A" ns0:name="com.tradplus.ads.mgr.interstitial.views.InterNativeAPI26Activity" ns0:exported="false" ns0:launchMode="2" ns0:configChanges="0x000004A0" />
+-    <provider ns0:name="com.mbridge.msdk.config.component.status.MBComponentLifecycleProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.mbcomponentlifcycleprovider" />
+-    <activity ns0:theme="@7F1301B8" ns0:name="com.mbridge.msdk.config.activity.MBRewardVideoActivity" ns0:exported="false" ns0:configChanges="0x40007FFF" />
+-    <service ns0:name="com.mbridge.msdk.config.activity.MBAdTaskWatchService" ns0:exported="false" ns0:stopWithTask="false" />
+-    <activity ns0:theme="@7F1301B6" ns0:name="com.mbridge.msdk.activity.MBCommonActivity" ns0:exported="false" ns0:configChanges="0x00000090" />
+-    <activity ns0:name="com.mbridge.msdk.out.LoadingActivity" />
+-    <activity ns0:theme="@7F1301B8" ns0:name="com.mbridge.msdk.reward.player.MBRewardVideoActivity" ns0:configChanges="0x000004A0" />
+-    <activity ns0:theme="@android:01030005" ns0:name="sg.bigo.ads.ad.splash.AdSplashActivity" ns0:screenOrientation="1" />
+-    <activity ns0:theme="@android:01030005" ns0:name="sg.bigo.ads.ad.splash.LandscapeAdSplashActivity" ns0:screenOrientation="0" />
+-    <provider ns0:name="sg.bigo.ads.controller.provider.BigoAdsProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.BigoAdsProvider" />
+-    <activity ns0:name="sg.bigo.ads.controller.form.AdFormActivity" ns0:windowSoftInputMode="0x00000020" />
+-    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.AdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@7F1300A6" ns0:name="sg.bigo.ads.api.PopupAdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@android:01030075" ns0:name="sg.bigo.ads.api.LandingStyleableActivity" ns0:screenOrientation="3" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.LandscapeAdActivity" ns0:screenOrientation="0" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.CompanionAdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.LandscapeCompanionAdActivity" ns0:screenOrientation="0" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" />
+-    <activity ns0:theme="@android:01030007" ns0:name="sg.bigo.ads.core.mraid.MraidVideoActivity" ns0:screenOrientation="1" ns0:configChanges="0x000004A0" />
++    <activity ns0:theme="@android:01030011" ns0:name="com.tradplus.ads.mgr.interstitial.views.InterNativeActivity" ns0:exported="false" ns0:launchMode="2" ns0:configChanges="0x000004A0" ns0:enabled="false" />
++    <activity ns0:theme="@android:0103000A" ns0:name="com.tradplus.ads.mgr.interstitial.views.InterNativeAPI26Activity" ns0:exported="false" ns0:launchMode="2" ns0:configChanges="0x000004A0" ns0:enabled="false" />
++    <provider ns0:name="com.mbridge.msdk.config.component.status.MBComponentLifecycleProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.mbcomponentlifcycleprovider" ns0:enabled="false" />
++    <activity ns0:theme="@7F1301B8" ns0:name="com.mbridge.msdk.config.activity.MBRewardVideoActivity" ns0:exported="false" ns0:configChanges="0x40007FFF" ns0:enabled="false" />
++    <service ns0:name="com.mbridge.msdk.config.activity.MBAdTaskWatchService" ns0:exported="false" ns0:stopWithTask="false" ns0:enabled="false" />
++    <activity ns0:theme="@7F1301B6" ns0:name="com.mbridge.msdk.activity.MBCommonActivity" ns0:exported="false" ns0:configChanges="0x00000090" ns0:enabled="false" />
++    <activity ns0:name="com.mbridge.msdk.out.LoadingActivity" ns0:enabled="false" />
++    <activity ns0:theme="@7F1301B8" ns0:name="com.mbridge.msdk.reward.player.MBRewardVideoActivity" ns0:configChanges="0x000004A0" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030005" ns0:name="sg.bigo.ads.ad.splash.AdSplashActivity" ns0:screenOrientation="1" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030005" ns0:name="sg.bigo.ads.ad.splash.LandscapeAdSplashActivity" ns0:screenOrientation="0" ns0:enabled="false" />
++    <provider ns0:name="sg.bigo.ads.controller.provider.BigoAdsProvider" ns0:exported="false" ns0:authorities="com.vector.lokbox.BigoAdsProvider" ns0:enabled="false" />
++    <activity ns0:name="sg.bigo.ads.controller.form.AdFormActivity" ns0:windowSoftInputMode="0x00000020" ns0:enabled="false" />
++    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.AdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@7F1300A6" ns0:name="sg.bigo.ads.api.PopupAdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030075" ns0:name="sg.bigo.ads.api.LandingStyleableActivity" ns0:screenOrientation="3" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.LandscapeAdActivity" ns0:screenOrientation="0" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.CompanionAdActivity" ns0:screenOrientation="1" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@android:010300F0" ns0:name="sg.bigo.ads.api.LandscapeCompanionAdActivity" ns0:screenOrientation="0" ns0:configChanges="0x00000480" ns0:windowSoftInputMode="0x00000003" ns0:enabled="false" />
++    <activity ns0:theme="@android:01030007" ns0:name="sg.bigo.ads.core.mraid.MraidVideoActivity" ns0:screenOrientation="1" ns0:configChanges="0x000004A0" ns0:enabled="false" />
+     <activity ns0:theme="@7F130156" ns0:name="com.google.android.play.core.common.PlayCoreDialogWrapperActivity" ns0:exported="false" ns0:stateNotNeeded="true" />
+     <activity ns0:name="com.pairip.licensecheck.LicenseActivity" ns0:exported="false" />
+     <meta-data ns0:name="com.android.vending.splits.required" ns0:value="true" />
