@@ -16,6 +16,11 @@ name: Build APK + IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      emulator_test:
+        description: "Also install the built APK on an Android 13 emulator, launch it, and capture logcat"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -137,6 +142,89 @@ jobs:
           name: LokBox-APK-repacked
           path: LokBox-repacked.apk
           if-no-files-found: error
+
+  emulator-test:
+    name: Emulator smoke test (API 33, x86_64)
+    needs: apk
+    if: ${{ inputs.emulator_test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download APK artifact from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: LokBox-APK-repacked
+          path: apk-under-test
+
+      - name: Install and launch APK on emulator, capture logcat
+        uses: reactivecircus/android-emulator-runner@v1
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -x
+            APK=$(find apk-under-test -name '*.apk' | head -n 1)
+            echo "Installing $APK"
+            ls -lh "$APK"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell am start -W -n com.vector.lokbox/com.vistavideo.app.MainActivity || true
+            sleep 30
+            PID=$(adb shell pidof com.vector.lokbox || true)
+            echo "LOKBOX_PID=${PID:-DEAD}"
+            adb shell dumpsys activity activities > activities.txt 2>&1 || true
+            adb shell dumpsys window windows > windows.txt 2>&1 || true
+            adb logcat -d > emulator-logcat.txt
+            adb exec-out screencap -p > emulator-screen.png || true
+            echo "===== filtered logcat ====="
+            grep -E "FATAL EXCEPTION|AndroidRuntime|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError|Unable to instantiate|libexec|s\.h\.e\.l\.l|DETool|ijm|pairip" emulator-logcat.txt | head -n 150 || true
+            echo "===== pidof check ====="
+            adb shell pidof com.vector.lokbox || echo "PROCESS DEAD"
+
+      - name: Report emulator verdict + filtered logcat
+        if: always()
+        run: |
+          {
+            echo "## Emulator smoke test (API 33 x86_64)"
+            echo ""
+            if [ -f emulator-logcat.txt ]; then
+              if grep -q "FATAL EXCEPTION" emulator-logcat.txt; then
+                echo "**Verdict: CRASH on launch**"
+                echo ""
+                echo '```'
+                grep -A 18 "FATAL EXCEPTION" emulator-logcat.txt | head -n 40
+                echo '```'
+              else
+                echo "**Verdict: no FATAL EXCEPTION found in logcat** (check screenshot/log artifact)"
+              fi
+              echo ""
+              echo "### Filtered logcat"
+              echo '```'
+              grep -E "FATAL EXCEPTION|AndroidRuntime|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError|Unable to instantiate|libexec|s\.h\.e\.l\.l|DETool|ijm|pairip|lokbox" emulator-logcat.txt | head -n 120 || echo "(no matches)"
+              echo '```'
+            else
+              echo "No emulator-logcat.txt produced (emulator step failed before capture)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f emulator-logcat.txt ]; then
+            EXC=$(grep -m1 -A2 "FATAL EXCEPTION" emulator-logcat.txt | tr '\n' ' ' | cut -c1-400)
+            [ -n "$EXC" ] && echo "::error title=App crashed on emulator launch::$EXC" || true
+          fi
+
+      - name: Upload emulator logcat + screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-logcat
+          path: |
+            emulator-logcat.txt
+            emulator-screen.png
+            activities.txt
+            windows.txt
+          if-no-files-found: warn
 
   ipa:
     name: Build unsigned IPA (Capacitor shell)

@@ -334,3 +334,10 @@ fail before any `N` natives register. Added a stub `A` to
 re-parse + raw class_data decode + checksum/signature. Device
 tap still decides; remaining suspects after this are the DETool
 stage / original-split app natives (logcat discriminates).
+
+**Update 6 (CI emulator testing):** the build workflow now has an
+optional `emulator-test` job (dispatch input `emulator_test=true`)
+that installs the freshly built APK on an API 33 x86_64 emulator,
+launches it, and captures logcat/screenshot into the run summary +
+`emulator-logcat` artifact — so crashes are caught in CI before
+handing builds over, without needing adb/Shizuku on a phone.
