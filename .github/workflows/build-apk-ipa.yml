@@ -98,9 +98,29 @@ jobs:
       - name: Build unsigned .app with Xcode
         working-directory: ios-shell
         run: |
+          echo "=== ios tree ==="; find ios/App -maxdepth 2 | head -n 60
+          echo "=== xcodebuild -list ==="
+          xcodebuild -list -project ios/App/App.xcodeproj 2>&1 | tee /tmp/xclist.log \
+            || echo "::error title=xcodebuild -list failed::$(tail -c 700 /tmp/xclist.log | tr '\n' ' ')"
+          echo "=== resolve Swift packages ==="
+          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App 2>&1 | tail -n 20 \
+            || echo "::warning title=Package resolve reported problems::see build step outcome"
+          echo "=== build (unsigned) ==="
+          set +e
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee /tmp/xcodebuild.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_EXIT" -ne 0 ]; then
+            grep -E "error:" /tmp/xcodebuild.log | head -n 5 | while IFS= read -r line; do
+              echo "::error title=Xcode build failed::$(echo "$line" | cut -c1-400)"
+            done
+            echo "xcodebuild exit code: $BUILD_EXIT"
+            exit "$BUILD_EXIT"
+          fi
           ls -la build/Build/Products/Release-iphoneos/
 
       - name: Package unsigned IPA
