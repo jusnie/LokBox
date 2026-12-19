@@ -341,3 +341,14 @@ that installs the freshly built APK on an API 33 x86_64 emulator,
 launches it, and captures logcat/screenshot into the run summary +
 `emulator-logcat` artifact — so crashes are caught in CI before
 handing builds over, without needing adb/Shizuku on a phone.
+
+**Update 7 (emulator found it — dex ordering):** the first real emulator
+run crashed with `ClassNotFoundException: Didn't find class
+"com.pairip.application.Application"`. Audit proved ART binary-search
+breakage: PR #24’s in-place rename put `Ls/h/e/l/l/A;` at string idx 207
+(it sorts at ~298), corrupting string_ids order, and class_defs were
+never sorted by type_idx (shell `S` first). Both are now fixed in place
+(`docs/fix_dex_order.py`): string 207 restored to its original descriptor
+(stub `A` dropped for now; next staged question is whether donor libexec
+needs it at JNI_OnLoad) and the 52 class_def records sorted. Audit shows
+0 ordering violations; emulator retest decides the next stage.

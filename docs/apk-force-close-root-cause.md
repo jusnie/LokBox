@@ -295,3 +295,42 @@ annotation carrying the crash line), and uploads an
 Caveat: emulator is x86_64 (Spark 20C is arm64) and iJiami may
 behave differently under emulation — treat it as a fast
 pre-screen, with the on-device tap as final proof.
+
+## Update 2026-12-19 (7): emulator found the real first crash — dex table ordering
+
+First successful emulator run (50494564256, API 33 x86_64):
+install OK, launch → `RuntimeException: Unable to instantiate
+application com.pairip.application.Application ... ClassNotFoundException:
+Didn't find class "com.pairip.application.Application"`. Auditing
+`classes.dex` table ordering (ART binary-searches these; androguard
+does not check them) showed two violations:
+
+1. **string_ids disorder at idx 207** — PR #24 shortened the
+   `LicenseClient$2` descriptor in place to `Ls/h/e/l/l/A;`, but that
+   string sorts at idx ~298 (before `Ls/h/e/l/l/C;`). One misplaced
+   entry breaks the binary search, so ART cannot find other type
+   strings (e.g. Application, string idx 170) → ClassNotFound at
+   Application instantiation, before any shell/native code runs.
+2. **class_defs not sorted by type_idx** — shell `S` (type 155) sat
+   at position 0, Application (45) at position 1. Dex spec requires
+   ascending type_idx; binary search over class_defs fails the same way.
+
+This ordering stage precedes every earlier suspect (PairIP license,
+libexec natives, DETool): the process died while the framework was
+still locating the Application class. It also explains why PR #19–#23
+device builds kept force-closing identically — class_defs disorder was
+already present in the packed dex; PR #24 added string disorder on top.
+
+Fix (`docs/fix_dex_order.py`, no index remapping):
+- Rewrite string 207's data back to the original
+  `Lcom/pairip/licensecheck/LicenseClient$2;` (same slot, 43 B). This
+  drops stub class `A` again for now (manifest factory is the
+  framework class since PR #23; whether donor libexec needs `A` at
+  JNI_OnLoad is the next staged question the emulator will answer).
+- Permute the 52 class_def records into ascending type_idx order
+  (records hold only offsets; nothing indexes class_defs by position).
+- Recompute header SHA-1 + Adler32. Same size 53,130 B.
+Post-fix audit: string_ids / type_ids / class_defs order violations
+all 0. New dex sha256 `ddd0c79c…f228`. Emulator retest dispatched
+(run pending at time of writing); next crash stage, if any, will be
+read from its logcat.
