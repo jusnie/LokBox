@@ -1,0 +1,27 @@
+LOKBOX
+
+OWNERSHIP & COPYRIGHT NOTICE
+
+© 2026 Yasuda. All Rights Reserved.
+
+LokBox is an original project owned and developed by Yasuda.
+
+All original materials associated with LokBox, including its branding, name, logo, designs, user interface, source code, features, graphics, documentation, and other creative assets, are protected by applicable intellectual property laws.
+
+Ownership Rights
+
+Unless explicitly stated otherwise:
+
+- Yasuda retains ownership of all original intellectual property created for LokBox.
+- Unauthorized copying, reproduction, redistribution, modification, or commercial exploitation of LokBox's original materials is prohibited.
+- No individual or organization may claim ownership of LokBox or its original assets without written authorization from Yasuda.
+- Any permitted use, distribution, or modification must receive prior written consent from the owner.
+
+Official Owner: Yasuda
+Project: LokBox
+Copyright: © 2026 Yasuda
+Rights: All Rights Reserved.
+
+Unauthorized use or infringement may result in appropriate legal action under applicable laws.
+
+This notice establishes the owner's stated rights and does not replace formal trademark, copyright, or other intellectual property registration.
