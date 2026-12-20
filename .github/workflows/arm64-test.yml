@@ -81,10 +81,15 @@ jobs:
           if kill -0 $(cat emu.pid) 2>/dev/null; then echo "::warning title=emu-alive::emulator process alive"; else echo "::error title=emu-alive::emulator process DEAD"; fi
           tail -n 10 emu.log | while IFS= read -r line; do echo "::warning title=emu-log::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-310)"; done
           adb start-server || true
-          adb wait-for-device
           BC=""
-          for i in $(seq 1 150); do BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); echo "try $i boot_completed=$BC $(date +%H:%M:%S)"; [ "$BC" = "1" ] && break; sleep 20; done
-          echo "FINAL boot_completed=$BC"
+          for i in $(seq 1 40); do
+            if ! kill -0 $(cat emu.pid) 2>/dev/null; then echo "::error title=emu-alive::emulator DIED during boot wait try $i"; tail -n 10 emu.log | while IFS= read -r line; do echo "::warning title=emu-log::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-310)"; done; break; fi
+            BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "try $i boot_completed=$BC $(date +%H:%M:%S)"
+            [ "$BC" = "1" ] && break
+            sleep 15
+          done
+          echo "::warning title=boot-final::boot_completed=[$BC] after loop"
           adb shell getprop ro.build.version.release || true
       - name: Install and launch creator APK
         run: |
