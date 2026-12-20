@@ -67,6 +67,9 @@ jobs:
           ls -la creator-repacked.apk
       - name: Create AVD and boot emulator (TCG if no KVM)
         run: |
+          set +e
+          echo "::warning title=boot-env::SDK=[$SDK] JAVA_HOME=[$JAVA_HOME] PATH0=$(echo $PATH | cut -d: -f1-2)"
+          which avdmanager emulator adb; ls $SDK/cmdline-tools/latest/bin/ 2>&1 | head -4
           export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
           avdmanager create avd -n test -k "system-images;android-33;google_apis;arm64-v8a" --force > avd-create.log 2>&1; echo "avd create exit=$?"
           tail -n 6 avd-create.log | while IFS= read -r line; do echo "::warning title=avd-create::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-310)"; done
