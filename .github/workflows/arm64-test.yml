@@ -1,0 +1,110 @@
+name: ARM64 manual emulator test (TEMP)
+on:
+  workflow_dispatch:
+jobs:
+  armtest:
+    name: Creator NP arm64 boot test (manual emulator)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Bootstrap Android SDK (emulator + arm64 image)
+        run: |
+          SDK=${ANDROID_HOME:-$HOME/android-sdk}
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          mkdir -p $SDK/cmdline-tools
+          if [ ! -x $SDK/cmdline-tools/latest/bin/sdkmanager ]; then
+            curl -sL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip
+            unzip -q /tmp/cmdtools.zip -d $SDK/cmdline-tools
+            mkdir -p $SDK/cmdline-tools/latest
+            mv $SDK/cmdline-tools/cmdline-tools/* $SDK/cmdline-tools/latest/
+          fi
+          export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "emulator" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "system-images;android-33;google_apis;arm64-v8a"
+          ls $SDK/emulator/ | head; $SDK/emulator/emulator -version 2>&1 | head -3
+          ls -l /dev/kvm || echo "no /dev/kvm"
+          test -w /dev/kvm && echo "::warning title=kvm-status::KVM writable YES" || echo "::warning title=kvm-status::KVM writable NO (TCG)"
+      - name: Download and repack creator APK fresh-signed (arm)
+        run: |
+          curl -sL "https://www.dropbox.com/scl/fi/hlsrqv14hca2z7xeesupj/LOKBOX.apk?rlkey=jmqhv807fq7nr5c80csnpjb55&st=lvrsgdjh&dl=1" -o creator.apk
+          ls -la creator.apk; sha256sum creator.apk
+          python3 - << 'PY'
+          import zipfile
+          src="creator.apk"
+          sig_skip=lambda n: n.startswith("META-INF/") and (n.endswith((".SF",".RSA",".DSA",".EC")) or n.endswith("MANIFEST.MF") or "/SIG-" in n)
+          zin=zipfile.ZipFile(src)
+          with zipfile.ZipFile("unsigned.apk","w",compression=zipfile.ZIP_DEFLATED) as zout:
+              for info in zin.infolist():
+                  if sig_skip(info.filename): continue
+                  data=zin.read(info.filename)
+                  zi=zipfile.ZipInfo(info.filename, date_time=info.date_time)
+                  zi.external_attr=info.external_attr
+                  zi.compress_type=zipfile.ZIP_STORED if info.filename.endswith((".so",".arsc")) else zipfile.ZIP_DEFLATED
+                  zout.writestr(zi,data)
+          print("rewrote unsigned.apk")
+          PY
+          BT=$SDK/build-tools/33.0.2
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          $BT/zipalign -p -f 4 unsigned.apk aligned.apk
+          $BT/apksigner sign --v1-signing-enabled true --v2-signing-enabled true --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out creator-repacked.apk aligned.apk
+          ls -la creator-repacked.apk
+      - name: Create AVD and boot emulator (TCG if no KVM)
+        run: |
+          export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
+          avdmanager create avd -n test -k "system-images;android-33;google_apis;arm64-v8a" --force
+          if [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
+          echo "ACCEL=[$ACCEL]"
+          nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-boot-animation -no-snapshot $ACCEL -cores 4 > emu.log 2>&1 &
+          echo $! > emu.pid
+          adb start-server || true
+          adb wait-for-device
+          BC=""
+          for i in $(seq 1 150); do BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); echo "try $i boot_completed=$BC $(date +%H:%M:%S)"; [ "$BC" = "1" ] && break; sleep 20; done
+          echo "FINAL boot_completed=$BC"
+          adb shell getprop ro.build.version.release || true
+      - name: Install and launch creator APK
+        run: |
+          export PATH=$SDK/platform-tools:$PATH
+          adb logcat -c
+          adb install -r creator-repacked.apk > install-out.txt 2>&1; echo "::warning title=creator-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"
+          adb shell monkey -p com.veylo.voreya -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=creator-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"
+          sleep 45
+          adb shell pidof com.veylo.voreya > creator-pid.txt || true
+          adb shell dumpsys window windows > creator-windows.txt
+          adb logcat -d > creator-logcat.txt
+          adb exec-out screencap -p > creator-screen.png || true
+          echo CAPTURE_DONE
+      - name: Report verdict
+        if: always()
+        run: |
+          set +e
+          PID=$(cat creator-pid.txt 2>/dev/null | tr -cd '0-9 ')
+          echo "::warning title=creator-pid::pidof-after-45s=[${PID}]"
+          grep -m1 "mCurrentFocus" creator-windows.txt | while IFS= read -r line; do echo "::warning title=creator-focus::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+          grep -m1 -A 3 "FATAL EXCEPTION" creator-logcat.txt | head -n 3 | while IFS= read -r line; do echo "::error title=creator-fatalhead::$(printf '%s' "$line" | tr -cd '\11\40-\\176' | cut -c1-320)"; done
+          grep -E "dpt-libs|lib830f|UnsatisfiedLink|NoClassDefFoundError|ClassNotFoundException|dlopen|libnpdcc|No implementation|Rejecting re-init" creator-logcat.txt | head -n 10 | while IFS= read -r line; do echo "::error title=creator-init::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-360)"; done
+          grep -m1 -A 40 "Cmdline: com.veylo.voreya" creator-logcat.txt | grep -E "Cmdline:|signal 11|backtrace:|#[0-9]+ pc|pid:|Cause:" | head -n 12 | while IFS= read -r line; do echo "::error title=creator-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 -A 18 "FATAL EXCEPTION" creator-logcat.txt | head -n 18 | while IFS= read -r line; do echo "::error title=creator-crash::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 "Start proc.*com.veylo.voreya" creator-logcat.txt | while IFS= read -r line; do echo "::warning title=creator-startproc::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+      - name: Kill emulator and upload logs
+        if: always()
+        run: |
+          kill $(cat emu.pid) 2>/dev/null || true
+          export PATH=$SDK/platform-tools:$PATH
+          adb kill-server 2>/dev/null || true
+          tail -n 50 emu.log || true
+      - name: Upload logs + screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arm64-test-logs
+          path: |
+            creator-logcat.txt
+            creator-screen.png
+            creator-windows.txt
+            emu.log
