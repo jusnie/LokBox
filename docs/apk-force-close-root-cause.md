@@ -643,3 +643,65 @@ to the donor `lib/` generation and retesting on x86_64 emulator.
 - Swarm emulator tests (x86_64): T1 full anatiel matched dat/ajm/signed/af+libexec -> SIGSEGV 0x4a62e; T3 full Tiagomc matched set incl. its libexec/DE -> SIGSEGV 0x391ce fault 0x0; T2 signed/af deleted -> 0x4a62e. Crash offset depends ONLY on libexec generation; assets/signed/af contents irrelevant => crash is before dat decryption/verification, likely cert/integrity binding or early native init deref.
 - On-disk libexec is SecLLVM-encrypted (capstone hits cipher bytes); sections stripped. Donor control workflow (.github/workflows/donor-control.yml, TEMP) builds anatiel tree via its vendored apktool+uber debug sign and boots it on the same emulator: decisive test whether any fresh-signed ijiami repack can boot.
 - Arm64 TCG run 50522298699 died at the 30m job cap (boot never finished). Retry needs timeout-minutes bump / arm runner.
+
+## Update 26 (2026-12-19): v1-only signing exonerated for ijami build
+
+Run 50534987146 (pure v1 signing): same SIGSEGV pc 0x4a62e, pid empty.
+Signing scheme fully exonerated for the ijami repo build. PR1 tree
+forensics: the original import (bd8b573, 1787 files) never contained
+lib/ or assets/ijm_lib/, and signed.bin/af.bin were 16 B from day one —
+the LokBox ijami originals were never in this repo; every libexec
+generation tried is borrowed. The ijami build cannot be revived from
+repo files alone.
+
+## Update 27 (2026-12-19/20): creator NP build pivot; x86_64 blocker = missing libnpdcc.so
+
+The untouched creator APK (via Dropbox, 83,783,198 B) is a DIFFERENT
+build than the repo unpack: NP Dex2C-Pro packed, package
+com.veylo.voreya v1.1.1 (5), LOKBOX, shell ProxyApplication, 79 MB
+shell-only dex, lib/arm64-v8a only (incl. libnpdcc.so 3.8 MB), NP
+loader assets per-ABI, v1 KEY0 cert CN=dpt. TEMP workflow
+creator-control.yml (PR #59) strips META-INF, fresh-signs v1+v2, adds
+x86_64/x86 NP loader libs for the emu variant. Runs 50598745482 /
+50599156622: install OK, NP loader extracts + decrypts payload, PairIP
+class defines — fresh signature TOLERATED through decryption on
+x86_64. Blocker: UnsatisfiedLinkError dlopen libnpdcc.so not found
+(creator ships npdcc arm64-only; the x86_64 NP loader lib830f... is a
+different library, 146 exports vs npdcc 380).
+
+Stub test (run 50599803095 / 50600234316): a gcc-built stub
+libnpdcc.so (JNI_OnLoad only, proper SONAME) loads fine and advances
+the failure exactly one step: No implementation found for
+npdcc0.FancyKiller.registerNativesForClass(int, Class) during
+com.pairip.application.Application <clinit>. The Dex2C runtime is
+real code, not stub-able; ~21 arm-only app libs would also block
+x86_64. A genuine x86_64 libnpdcc.so exists in the wild (e.g. inside
+Deezer's NP-packed APK, NDK r22b) but is not obtainable from public
+GitHub sources, and a foreign NP runtime likely carries another
+app's method tables anyway.
+
+## Update 28 (2026-12-20): arm64 CI emulator — all routes exhausted; device test is the path
+
+Goal: boot the fresh-signed arm creator repack in CI. Every route
+tested to failure:
+- linux x86_64 runner + arm64 image (TCG): never boots in 60 min
+  (runs 50528602020 donor / 50528620090 ours, pid empty).
+- linux arm64 runner (ubuntu-24.04-arm): no writable /dev/kvm;
+  sdkmanager: "Failed to find package 'emulator'" — Google ships NO
+  linux-aarch64 emulator package (run 50601457992; system image
+  exists, emulator binary does not).
+- macOS arm64 runner (macos-latest, manual SDK install, manual AVD
+  config, emulator 37.3.10): SDK+AVD+repack all succeed, then
+  "qemu-system-aarch64-headless: failed to initialize HVF:
+  HV_UNSUPPORTED" — GitHub macOS runners block Hypervisor.framework;
+  -no-accel is ignored by emulator 37 on macOS arm64 (run 50609019420
+  / 50609369398).
+Conclusion: arm64 Android emulation is not available in GitHub
+Actions. The definitive test for the fresh-signed NP arm repack is
+the physical Spark 20C. Artifact: run 50599156622 ->
+creator-repacked-apks -> creator-repacked.apk (arm64, fresh-signed).
+Awaiting device result: opens/home vs force-close decides whether
+NP tolerates re-signing on real hardware; if it boots, the NP
+creator build replaces the dead ijami repo build as the base for
+all mod work (ads/Downloads/Shorts/version policies were defined
+against the ijami build and must be re-mapped onto NP classes).
