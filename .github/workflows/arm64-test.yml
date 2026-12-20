@@ -14,6 +14,7 @@ jobs:
           distribution: 'temurin'
       - name: Bootstrap Android SDK (emulator + arm64 image)
         run: |
+          set +e
           SDK=$HOME/android-sdk
           echo "SDK=$SDK" >> "$GITHUB_ENV"
           echo "::warning title=sdk-env::ANDROID_HOME=${ANDROID_HOME:-unset} HOME=$HOME user=$(whoami) arch=$(uname -m)"
@@ -22,8 +23,8 @@ jobs:
           for cand in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$SDK/cmdline-tools/latest/bin/sdkmanager"; do [ -n "$cand" ] && [ -x "$cand" ] && SDKM="$cand"; done
           echo "::warning title=sdk-env2::presdkSDKm=[$SDKM]"
           if [ -z "$SDKM" ]; then
-            curl -fL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip; echo "curl exit=$?"
-            ls -la /tmp/cmdtools.zip
+            curl -sL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip; echo "::warning title=sdk-curl::curl exit=$?"
+            ls -la /tmp/cmdtools.zip; head -c 120 /tmp/cmdtools.zip; echo
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools-x; echo "unzip exit=$?"
             cp -r /tmp/cmdtools-x/cmdline-tools/* $SDK/cmdline-tools/latest/; echo "cp exit=$?"
             SDKM=$SDK/cmdline-tools/latest/bin/sdkmanager
