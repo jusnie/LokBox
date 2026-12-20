@@ -1,0 +1,119 @@
+name: Creator repack control (TEMP)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    name: Repack creator APK fresh-signed
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download creator APK from Dropbox
+        run: |
+          curl -L "https://www.dropbox.com/scl/fi/hlsrqv14hca2z7xeesupj/LOKBOX.apk?rlkey=jmqhv807fq7nr5c80csnpjb55&st=lvrsgdjh&dl=1" -o creator.apk
+          ls -la creator.apk; sha256sum creator.apk
+      - name: Strip old signature, build arm + emu variants
+        run: |
+          python3 - << 'PY'
+          import zipfile
+          src="creator.apk"
+          sig_skip=lambda n: n.startswith("META-INF/") and (n.endswith((".SF",".RSA",".DSA",".EC")) or n.endswith("MANIFEST.MF") or "/SIG-" in n)
+          def rewrite(dst, extra=None):
+              zin=zipfile.ZipFile(src)
+              with zipfile.ZipFile(dst,"w",compression=zipfile.ZIP_DEFLATED) as zout:
+                  for info in zin.infolist():
+                      if sig_skip(info.filename): continue
+                      data=zin.read(info.filename)
+                      zi=zipfile.ZipInfo(info.filename, date_time=info.date_time)
+                      zi.external_attr=info.external_attr
+                      zi.compress_type=zipfile.ZIP_STORED if info.filename.endswith((".so",".arsc")) else zipfile.ZIP_DEFLATED
+                      zout.writestr(zi,data)
+                  if extra:
+                      for name,data in extra:
+                          zi=zipfile.ZipInfo(name)
+                          zi.compress_type=zipfile.ZIP_STORED
+                          zout.writestr(zi,data)
+              zin.close()
+          rewrite("unsigned.apk")
+          zin=zipfile.ZipFile(src)
+          extras=[
+              ("lib/x86_64/lib830f622c2304076e.so", zin.read("assets/vwwwwwvwww/x86_64/lib830f622c2304076e.so")),
+              ("lib/x86/lib830f622c2304076e.so", zin.read("assets/vwwwwwvwww/x86/lib830f622c2304076e.so")),
+          ]
+          rewrite("unsigned-emu.apk", extras)
+          print("rewrote unsigned.apk + unsigned-emu.apk")
+          PY
+          ls -la unsigned*.apk
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Align and sign both variants (fresh debug key)
+        run: |
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d $SDK/build-tools/*/ | sort -V | tail -1)
+          echo "BT=$BT"
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          for v in "" "-emu"; do
+            $BT/zipalign -p -f 4 unsigned$v.apk aligned$v.apk
+            $BT/apksigner sign --v1-signing-enabled true --v2-signing-enabled true --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out creator-repacked$v.apk aligned$v.apk
+            $BT/apksigner verify --print-certs creator-repacked$v.apk | grep -i "SHA-256" | head -n 1
+          done
+          ls -la creator-repacked*.apk
+      - name: Upload repacked APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-repacked-apks
+          path: |
+            creator-repacked.apk
+            creator-repacked-emu.apk
+  emu:
+    name: Creator emu-variant boot test (x86_64)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download repacked APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: creator-repacked-apks
+          path: ${{ github.workspace }}/creator-apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --action=change
+          sudo chmod 666 /dev/kvm || true
+          ls -l /dev/kvm
+      - name: Install and launch creator emu APK on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
+          disable-animations: true
+          working-directory: ${{ github.workspace }}
+          script: APK=$(find creator-apks -name 'creator-repacked-emu.apk' | head -1); echo "::warning title=creator-apk::APK=${APK}"; adb logcat -c; adb install -r "$APK" > install-out.txt 2>&1; echo "::warning title=creator-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"; adb shell monkey -p com.veylo.voreya -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=creator-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"; sleep 45; adb shell pidof com.veylo.voreya > "${{ github.workspace }}/creator-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/creator-windows.txt"; adb logcat -d > "${{ github.workspace }}/creator-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/creator-screen.png"; echo TEST_CAPTURE_DONE
+      - name: Report creator verdict
+        if: always()
+        run: |
+          set +e
+          PID=$(cat creator-pid.txt 2>/dev/null | tr -cd '0-9 ')
+          echo "::warning title=creator-pid::pidof-after-45s=[${PID}]"
+          grep -m1 "mCurrentFocus" creator-windows.txt | while IFS= read -r line; do echo "::warning title=creator-focus::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+          grep -m1 -A 40 "Cmdline: com.veylo.voreya" creator-logcat.txt | grep -E "Cmdline:|signal 11|backtrace:|#[0-9]+ pc|pid:|Cause:" | head -n 12 | while IFS= read -r line; do echo "::error title=creator-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 -A 18 "FATAL EXCEPTION" creator-logcat.txt | head -n 18 | while IFS= read -r line; do echo "::error title=creator-crash::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 "Start proc.*com.veylo.voreya" creator-logcat.txt | while IFS= read -r line; do echo "::warning title=creator-startproc::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+      - name: Upload creator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-control-logs
+          path: |
+            creator-logcat.txt
+            creator-screen.png
+            creator-windows.txt
