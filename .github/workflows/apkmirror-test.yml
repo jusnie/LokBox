@@ -1,0 +1,127 @@
+name: APKMirror file test (TEMP)
+on:
+  workflow_dispatch:
+jobs:
+  bmtest:
+    name: Download + inspect + fresh-sign + boot test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download APK from APKMirror link and inspect
+        run: |
+          set +e
+          URL="https://www.apkmirror.com/apk/hungrystudio/block-blast-puzzle-games/block-blast-11-2-2-release/block-blast-11-2-2-android-apk-download/download/?key=0bb350cd141cc464cbfb9d5ddf657086a44b46c7"
+          curl -sL --retry 3 --retry-delay 5 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" "$URL" -o target.apk -w "http=%{http_code} size=%{size_download} type=%{content_type} url_effective=%{url_effective}\n" > download-info.txt 2>&1
+          cat download-info.txt
+          ls -la target.apk
+          head -c 200 target.apk | od -c | head -4
+          python3 - << 'PY'
+          import zipfile
+          try:
+              z = zipfile.ZipFile('target.apk')
+          except Exception as e:
+              print(f"::error title=bm-inspect::target.apk is NOT a zip/apk: {e}")
+              raise SystemExit(0)
+          names = z.namelist()
+          abis = sorted({n.split('/')[1] for n in names if n.startswith('lib/') and len(n.split('/')) > 2})
+          sigs = [n for n in names if n.startswith('META-INF/') and n.endswith(('.SF','.RSA','.DSA','.EC'))]
+          dex = [(n, z.getinfo(n).file_size) for n in names if n.endswith('.dex')]
+          markers = []
+          for key, lab in [('assets/ijiami.dat','ijami.dat'), ('assets/ijm_lib/','ijm_lib'), ('assets/signed.bin','signed.bin'), ('assets/af.bin','af.bin'), ('protected_by_np/','NP-protected'), ('vwwwwwvwww/','NP-loader'), ('libnpdcc.so','libnpdcc'), ('assets/OoooooOooo','NP-Oooooo'), ('libpairipcore.so','pairip-core'), ('com/pairip/','pairip-dex')]:
+              if any(key in n for n in names): markers.append(lab)
+          libs = sorted({n.split('/')[-1] for n in names if n.startswith('lib/') and n.endswith('.so')})
+          report = f"entries={len(names)} abis={abis} sigs={sigs[:4]} dex={dex} markers={markers} libs={libs[:30]}"
+          open('bm-report.txt','w').write(report + "\n")
+          print("::warning title=bm-inspect::" + report[:700])
+          PY
+          cat bm-report.txt 2>/dev/null
+      - name: Badging (package/activity/abis)
+        if: always()
+        run: |
+          set +e
+          if [ ! -f target.apk ]; then echo "::warning title=bm-badging::skipped, no target.apk"; exit 0; fi
+          AAPT=$(find ${ANDROID_HOME:-$HOME/Android/Sdk}/build-tools -name aapt -type f 2>/dev/null | sort | tail -1)
+          echo "::warning title=bm-badging::aapt=[$AAPT]"
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging target.apk > bm-badging.txt 2>&1
+            PKG=$(grep -oE "^package: name='[^']+'" bm-badging.txt | head -1 | sed "s/.*name='//;s/'//")
+            LAUNCH=$(grep -oE "^launchable-activity: name='[^']+'" bm-badging.txt | head -1 | sed "s/.*name='//;s/'//")
+            NAT=$(grep "^native-code:" bm-badging.txt | head -1)
+            VER=$(grep -oE "^package: .*versionName='[^']+'" bm-badging.txt | head -1)
+            echo "BM_PKG=$PKG" >> "$GITHUB_ENV"
+            echo "BM_LAUNCH=$LAUNCH" >> "$GITHUB_ENV"
+            echo "::warning title=bm-badging::pkg=$PKG launch=$LAUNCH"
+            echo "::warning title=bm-badging::$VER"
+            echo "::warning title=bm-badging::$NAT"
+          fi
+      - name: Fresh-sign APK
+        if: always()
+        run: |
+          set +e
+          if [ ! -f target.apk ]; then echo "::warning title=bm-sign::skipped, no target.apk"; exit 0; fi
+          python3 - << 'PY'
+          import zipfile
+          sig_skip = lambda n: n.startswith("META-INF/") and (n.endswith((".SF",".RSA",".DSA",".EC")) or n.endswith("MANIFEST.MF") or "/SIG-" in n)
+          zin = zipfile.ZipFile("target.apk")
+          with zipfile.ZipFile("unsigned.apk","w",compression=zipfile.ZIP_DEFLATED) as zout:
+              for info in zin.infolist():
+                  if sig_skip(info.filename): continue
+                  data = zin.read(info.filename)
+                  zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
+                  zi.external_attr = info.external_attr
+                  zi.compress_type = zipfile.ZIP_STORED if info.filename.endswith((".so",".arsc")) else zipfile.ZIP_DEFLATED
+                  zout.writestr(zi, data)
+          print("rewrote unsigned.apk")
+          PY
+          BT=$(find ${ANDROID_HOME:-$HOME/Android/Sdk}/build-tools -maxdepth 1 -type d | sort | tail -1)
+          echo "build-tools=$BT"
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          $BT/zipalign -p -f 4 unsigned.apk aligned.apk
+          $BT/apksigner sign --v1-signing-enabled true --v2-signing-enabled true --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out bm-repacked.apk aligned.apk
+          ls -la bm-repacked.apk target.apk
+          $BT/apksigner verify --verbose bm-repacked.apk 2>&1 | head -6
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --action=change
+          sudo chmod 666 /dev/kvm || true
+          ls -l /dev/kvm
+      - name: Install and launch on emulator x86_64
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
+          disable-animations: true
+          working-directory: ${{ github.workspace }}
+          script: set +e; echo "::warning title=bm-boot::pkg=${BM_PKG} launch=${BM_LAUNCH}"; adb logcat -c; adb install -r bm-repacked.apk > install-out.txt 2>&1; echo "::warning title=bm-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"; adb shell monkey -p ${BM_PKG} -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=bm-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"; sleep 45; adb shell pidof ${BM_PKG} > "${{ github.workspace }}/bm-pid.txt" || true; adb shell dumpsys window windows > "${{ github.workspace }}/bm-windows.txt"; adb logcat -d > "${{ github.workspace }}/bm-logcat.txt"; adb exec-out screencap -p > "${{ github.workspace }}/bm-screen.png"; echo TEST_CAPTURE_DONE
+      - name: Report verdict
+        if: always()
+        run: |
+          set +e
+          PID=$(cat bm-pid.txt 2>/dev/null | tr -cd '0-9 ')
+          echo "::warning title=bm-pid::pidof-after-45s=[${PID}] pkg=${BM_PKG}"
+          grep -m1 "mCurrentFocus" bm-windows.txt | while IFS= read -r line; do echo "::warning title=bm-focus::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+          grep -m1 -A 3 "FATAL EXCEPTION" bm-logcat.txt | head -n 3 | while IFS= read -r line; do echo "::error title=bm-fatalhead::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -E "UnsatisfiedLink|NoClassDefFoundError|ClassNotFoundException|dlopen failed|No implementation|Rejecting re-init|INSTALL_FAILED|SecurityException|signature" bm-logcat.txt | head -n 8 | while IFS= read -r line; do echo "::error title=bm-init::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-360)"; done
+          grep -m1 "Start proc.*${BM_PKG}" bm-logcat.txt | while IFS= read -r line; do echo "::warning title=bm-startproc::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+      - name: Upload artifacts (original + repacked APKs, logs, screenshot)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blockblast-test-artifacts
+          path: |
+            target.apk
+            bm-repacked.apk
+            bm-report.txt
+            bm-badging.txt
+            download-info.txt
+            bm-logcat.txt
+            bm-screen.png
+            bm-windows.txt
