@@ -17,7 +17,7 @@ jobs:
           typedef struct JavaVM JavaVM;
           __attribute__((visibility("default"))) int JNI_OnLoad(JavaVM* vm, void* r){(void)vm;(void)r;return 65542;}
           EOF
-          gcc -shared -fPIC -nostdlib -o libnpdcc.so stub.c
+          gcc -shared -fPIC -nostdlib -Wl,-soname,libnpdcc.so -o libnpdcc.so stub.c
           ls -la libnpdcc.so
           python3 - << 'PY'
           import zipfile
@@ -113,8 +113,8 @@ jobs:
           PID=$(cat creator-pid.txt 2>/dev/null | tr -cd '0-9 ')
           echo "::warning title=creator-pid::pidof-after-45s=[${PID}]"
           grep -m1 "mCurrentFocus" creator-windows.txt | while IFS= read -r line; do echo "::warning title=creator-focus::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
-          grep -m1 -A 40 "Cmdline: com.veylo.voreya" creator-logcat.txt | grep -E "Cmdline:|signal 11|backtrace:|#[0-9]+ pc|pid:|Cause:" | head -n 12 | while IFS= read -r line; do echo "::error title=creator-native::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
-          grep -m1 -A 18 "FATAL EXCEPTION" creator-logcat.txt | head -n 18 | while IFS= read -r line; do echo "::error title=creator-crash::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -m1 -A 3 "FATAL EXCEPTION" creator-logcat.txt | head -n 3 | while IFS= read -r line; do echo "::error title=creator-fatalhead::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-320)"; done
+          grep -E "dpt-libs|lib830f|UnsatisfiedLink|NoClassDefFoundError|ClassNotFoundException|dlopen|libnpdcc|No implementation|Rejecting re-init" creator-logcat.txt | head -n 10 | while IFS= read -r line; do echo "::error title=creator-init::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-360)"; done
           grep -m1 "Start proc.*com.veylo.voreya" creator-logcat.txt | while IFS= read -r line; do echo "::warning title=creator-startproc::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
       - name: Upload creator logs
         if: always()
