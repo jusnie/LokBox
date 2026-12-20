@@ -71,6 +71,7 @@ jobs:
           echo "::warning title=boot-env::SDK=[$SDK] JAVA_HOME=[$JAVA_HOME] PATH0=$(echo $PATH | cut -d: -f1-2)"
           which avdmanager emulator adb; ls $SDK/cmdline-tools/latest/bin/ 2>&1 | head -4
           export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
+          export ANDROID_SDK_ROOT=$SDK ANDROID_HOME=$SDK
           ls -la $SDK/cmdline-tools/latest/bin/ | head -8
           mkdir -p $HOME/.android/avd/test.avd
           cat > $HOME/.android/avd/test.ini <<EOF
