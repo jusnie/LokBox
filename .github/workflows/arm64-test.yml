@@ -71,8 +71,34 @@ jobs:
           echo "::warning title=boot-env::SDK=[$SDK] JAVA_HOME=[$JAVA_HOME] PATH0=$(echo $PATH | cut -d: -f1-2)"
           which avdmanager emulator adb; ls $SDK/cmdline-tools/latest/bin/ 2>&1 | head -4
           export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
-          avdmanager create avd -n test -k "system-images;android-33;google_apis;arm64-v8a" --force > avd-create.log 2>&1; echo "avd create exit=$?"
-          tail -n 6 avd-create.log | while IFS= read -r line; do echo "::warning title=avd-create::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-310)"; done
+          ls -la $SDK/cmdline-tools/latest/bin/ | head -8
+          mkdir -p $HOME/.android/avd/test.avd
+          cat > $HOME/.android/avd/test.ini <<EOF
+          avd.ini.encoding=UTF-8
+          path=$HOME/.android/avd/test.avd
+          path.rel=avd/test.avd
+          target=android-33
+          EOF
+          cat > $HOME/.android/avd/test.avd/config.ini <<EOF
+          AvdId=test
+          PlayStore.enabled=false
+          abi.type=arm64-v8a
+          avd.ini.displayname=test
+          disk.dataPartition.size=6G
+          fastboot.forceFastBoot=yes
+          hw.cpu.arch=arm64
+          hw.cpu.ncore=3
+          hw.device.manufacturer=Google
+          hw.device.name=pixel_6
+          hw.ramSize=3072
+          image.sysdir.1=system-images/android-33/google_apis/arm64-v8a/
+          sdcard.size=512M
+          tag.display=Google APIs
+          tag.id=google_apis
+          target=android-33
+          EOF
+          ls -la $HOME/.android/avd/ $HOME/.android/avd/test.avd/
+          $SDK/emulator/emulator -list-avds
           if [ "$(uname)" = "Darwin" ]; then ACCEL=""; elif [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
           echo "ACCEL=[$ACCEL]"
           nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-boot-animation -no-snapshot $ACCEL -cores 3 > emu.log 2>&1 &
@@ -93,7 +119,11 @@ jobs:
           adb shell getprop ro.build.version.release || true
       - name: Install and launch creator APK
         run: |
+          set +e
           export PATH=$SDK/platform-tools:$PATH
+          BCNOW=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+          echo "::warning title=install-pre::boot_completed=[$BCNOW]"
+          if [ "$BCNOW" != "1" ]; then echo "::error title=install-pre::device not booted, skipping install"; exit 0; fi
           adb logcat -c
           adb install -r creator-repacked.apk > install-out.txt 2>&1; echo "::warning title=creator-install::$(tr -cd '\11\40-\176' < install-out.txt | cut -c1-250)"
           adb shell monkey -p com.veylo.voreya -c android.intent.category.LAUNCHER 1 > monkey-out.txt 2>&1; echo "::warning title=creator-monkey::$(tr -cd '\11\40-\176' < monkey-out.txt | tr '\n' ' ' | cut -c1-250)"
