@@ -13,6 +13,12 @@ jobs:
           ls -la creator.apk; sha256sum creator.apk
       - name: Strip old signature, build arm + emu variants
         run: |
+          cat > stub.c <<'EOF'
+          typedef struct JavaVM JavaVM;
+          __attribute__((visibility("default"))) int JNI_OnLoad(JavaVM* vm, void* r){(void)vm;(void)r;return 65542;}
+          EOF
+          gcc -shared -fPIC -nostdlib -o libnpdcc.so stub.c
+          ls -la libnpdcc.so
           python3 - << 'PY'
           import zipfile
           src="creator.apk"
@@ -38,6 +44,8 @@ jobs:
           extras=[
               ("lib/x86_64/lib830f622c2304076e.so", zin.read("assets/vwwwwwvwww/x86_64/lib830f622c2304076e.so")),
               ("lib/x86/lib830f622c2304076e.so", zin.read("assets/vwwwwwvwww/x86/lib830f622c2304076e.so")),
+              ("lib/x86_64/libnpdcc.so", open("libnpdcc.so","rb").read()),
+              ("lib/x86/libnpdcc.so", open("libnpdcc.so","rb").read()),
           ]
           rewrite("unsigned-emu.apk", extras)
           print("rewrote unsigned.apk + unsigned-emu.apk")
