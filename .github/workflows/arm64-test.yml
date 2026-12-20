@@ -102,7 +102,7 @@ jobs:
           $SDK/emulator/emulator -list-avds
           if [ "$(uname)" = "Darwin" ]; then ACCEL=""; elif [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
           echo "ACCEL=[$ACCEL]"
-          nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-boot-animation -no-snapshot $ACCEL -cores 3 > emu.log 2>&1 &
+          nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-snapshot $ACCEL -cores 3 > emu.log 2>&1 &
           echo $! > emu.pid
           sleep 12
           if kill -0 $(cat emu.pid) 2>/dev/null; then echo "::warning title=emu-alive::emulator process alive"; else echo "::error title=emu-alive::emulator process DEAD"; fi
