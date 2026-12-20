@@ -100,7 +100,7 @@ jobs:
           EOF
           ls -la $HOME/.android/avd/ $HOME/.android/avd/test.avd/
           $SDK/emulator/emulator -list-avds
-          if [ "$(uname)" = "Darwin" ]; then ACCEL="-no-accel"; elif [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
+          if [ "$(uname)" = "Darwin" ]; then ACCEL=""; elif [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
           echo "ACCEL=[$ACCEL]"
           nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-snapshot $ACCEL -cores 3 > emu.log 2>&1 &
           echo $! > emu.pid
