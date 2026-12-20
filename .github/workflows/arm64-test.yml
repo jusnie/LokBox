@@ -4,7 +4,7 @@ on:
 jobs:
   armtest:
     name: Creator NP arm64 boot test (manual emulator)
-    runs-on: ubuntu-24.04-arm
+    runs-on: macos-latest # arm64, emulator pkg exists for macosx-aarch64
     timeout-minutes: 120
     steps:
       - name: Set up JDK
@@ -23,7 +23,7 @@ jobs:
           for cand in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$SDK/cmdline-tools/latest/bin/sdkmanager"; do [ -n "$cand" ] && [ -x "$cand" ] && SDKM="$cand"; done
           echo "::warning title=sdk-env2::presdkSDKm=[$SDKM]"
           if [ -z "$SDKM" ]; then
-            curl -sL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip; echo "::warning title=sdk-curl::curl exit=$?"
+            curl -sL "https://dl.google.com/android/repository/commandlinetools-mac-11076708_latest.zip" -o /tmp/cmdtools.zip; echo "::warning title=sdk-curl::curl exit=$?"
             ls -la /tmp/cmdtools.zip; head -c 120 /tmp/cmdtools.zip; echo
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools-x; echo "unzip exit=$?"
             cp -r /tmp/cmdtools-x/cmdline-tools/* $SDK/cmdline-tools/latest/; echo "cp exit=$?"
@@ -69,7 +69,7 @@ jobs:
         run: |
           export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
           avdmanager create avd -n test -k "system-images;android-33;google_apis;arm64-v8a" --force
-          if [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
+          if [ "$(uname)" = "Darwin" ]; then ACCEL=""; elif [ -w /dev/kvm ]; then ACCEL=""; else ACCEL="-no-accel"; fi
           echo "ACCEL=[$ACCEL]"
           nohup $SDK/emulator/emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-boot-animation -no-snapshot $ACCEL -cores 4 > emu.log 2>&1 &
           echo $! > emu.pid
