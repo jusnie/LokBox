@@ -24,9 +24,12 @@ jobs:
             mv $SDK/cmdline-tools/cmdline-tools/* $SDK/cmdline-tools/latest/
           fi
           export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "emulator" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "system-images;android-33;google_apis;arm64-v8a"
-          ls $SDK/emulator/ | head; $SDK/emulator/emulator -version 2>&1 | head -3
+          { yes | sdkmanager --licenses; } > sdk-lic.log 2>&1; echo "licenses exit=$?"
+          sdkmanager "emulator" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "system-images;android-33;google_apis;arm64-v8a" > sdk-install.log 2>&1; echo "install exit=$?"
+          tail -n 15 sdk-install.log | while IFS= read -r line; do echo "::warning title=sdk-install::$(printf '%s' "$line" | tr -cd '\11\40-\176' | cut -c1-300)"; done
+          ls $SDK/ $SDK/emulator/ 2>&1 | head -25
+          if [ ! -x $SDK/emulator/emulator ]; then echo "::error title=sdk-missing::emulator binary missing"; tail -n 5 sdk-install.log; exit 1; fi
+          $SDK/emulator/emulator -version 2>&1 | head -3
           ls -l /dev/kvm || echo "no /dev/kvm"
           test -w /dev/kvm && echo "::warning title=kvm-status::KVM writable YES" || echo "::warning title=kvm-status::KVM writable NO (TCG)"
       - name: Download and repack creator APK fresh-signed (arm)
